@@ -88,59 +88,67 @@
     </div>
   </div>
 
-  <!-- Secure Checkout Modal (Preserving LycheeMC UPI QR + UTR & Card Checkout) -->
+  <!-- Secure Checkout Modal (Live FamPay UPI Auto-Verify & Instant Delivery) -->
   <div class="legend-package-modal" id="checkoutPaymentModal" role="dialog" aria-modal="true" aria-labelledby="checkoutModalTitle">
     <div class="legend-package-modal-content">
       <button type="button" class="legend-package-modal-close-btn" id="checkoutCloseBtn" aria-label="Close">&times;</button>
       <div class="legend-package-modal-header">
-        <h2 class="text-title" id="checkoutModalTitle">LycheeMC Secure Checkout</h2>
+        <h2 class="text-title" id="checkoutModalTitle">LycheeMC Instant Checkout</h2>
         <p style="font-size:0.85rem; color:var(--secondary-color); margin-top:4px;" id="payEditionLabel">Java Edition &bull; play.lycheemc.fun</p>
       </div>
       <form class="legend-package-modal-body" id="checkoutPaymentForm">
-        <div class="pay-section-box">
-          <div class="pay-field-label"><span>Minecraft Username (IGN)</span><span style="color:var(--positive);">*Required</span></div>
-          <input type="text" class="pay-input" id="payIgnInput" required>
-          <div class="pay-field-label" style="margin-top:12px;"><span>Gmail Address (for Receipt)</span><span style="color:var(--positive);">*Required</span></div>
-          <input type="email" class="pay-input" id="payGmailInput" placeholder="yourname@gmail.com" required>
+        <div id="payStepDetails">
+          <div class="pay-section-box">
+            <div class="pay-field-label"><span>Minecraft Username (IGN)</span><span style="color:var(--positive);">*Required</span></div>
+            <input type="text" class="pay-input" id="payIgnInput" maxlength="16" required>
+            <div class="pay-field-label" style="margin-top:12px;"><span>Gmail Address (for Receipt)</span><span style="color:var(--positive);">*Required</span></div>
+            <input type="email" class="pay-input" id="payGmailInput" placeholder="yourname@gmail.com" required>
+            <p style="font-size:0.78rem; color:var(--text-secondary); margin-top:10px;">
+              Rewards unlock automatically on <strong>play.lycheemc.fun</strong> within seconds of FamPay UPI verification.
+            </p>
+          </div>
+          <div class="legend-package-modal-footer">
+            <div>
+              <div style="font-size:0.8rem; color:var(--text-secondary);">Total Payable</div>
+              <div class="text-title" style="color:var(--positive);" id="payTotalDisplay">₹0</div>
+            </div>
+            <button type="submit" class="primary-button" id="paySubmitBtn">Generate UPI QR &rarr;</button>
+          </div>
         </div>
 
-        <div class="pay-section-box">
-          <div class="cat-tab-pills" style="margin-bottom:14px;">
-            <button type="button" class="cat-tab-pill active" id="tabUpiBtn">UPI / GPay / QR</button>
-            <button type="button" class="cat-tab-pill" id="tabCardBtn">Debit / Credit Card</button>
-          </div>
-
-          <div id="upiFormPane" style="text-align:center;">
-            <div style="font-size:0.9rem; font-weight:600; color:var(--primary-color);">Scan &amp; Pay: <span id="payUpiScanAmount">₹0</span></div>
+        <div id="payStepQr" style="display:none; text-align:center;">
+          <div class="pay-section-box" style="text-align:center;">
+            <div style="font-size:0.86rem; color:var(--text-secondary);">Scan &amp; Pay EXACT Amount</div>
+            <div style="font-size:1.75rem; font-weight:800; color:var(--primary-color); margin:4px 0;" id="payUpiScanAmount">₹0.00</div>
+            <p style="font-size:0.78rem; color:var(--text-secondary); margin-bottom:10px;">
+              Pay the exact rupee + paise shown above so auto-verify unlocks it in-game instantly!
+            </p>
             <div class="upi-qr-box">
-              <img src="public/images/upi-qr.png" alt="LycheeMC UPI QR Code" onerror="this.src='upi-qr.png'" style="width:100%; height:auto;">
+              <img src="public/images/upi-qr.png" alt="LycheeMC FamPay QR Code" onerror="this.src='upi-qr.png'" style="width:100%; height:auto;">
+            </div>
+            <div style="font-size:0.8rem; color:var(--text-secondary); margin-bottom:10px;">
+              Order Ref: <strong id="payOrderRef" style="color:#fff;">--</strong>
             </div>
             <div class="upi-apps-row">
+              <span class="upi-app-chip">FamPay</span>
               <span class="upi-app-chip">Google Pay</span>
               <span class="upi-app-chip">PhonePe</span>
               <span class="upi-app-chip">Paytm</span>
-              <span class="upi-app-chip">FamPay</span>
               <span class="upi-app-chip">BHIM</span>
-              <span class="upi-app-chip">CRED</span>
             </div>
-            <div class="pay-field-label"><span>12-Digit UPI Ref / UTR Number</span><span style="color:var(--positive);">*Required</span></div>
-            <input type="text" class="pay-input" id="payUpiUtr" maxlength="18" placeholder="e.g. 412345678901">
+            <div class="pay-field-label"><span>Optional 12-Digit UPI Ref / UTR</span></div>
+            <div style="display:flex; gap:8px; margin-top:6px;">
+              <input type="text" class="pay-input" id="payUpiUtr" maxlength="12" placeholder="e.g. 412345678901" style="margin:0; flex:1;">
+              <button type="button" class="primary-button" id="btnVerifyUtr" style="white-space:nowrap;">Verify</button>
+            </div>
+            <div id="payStatusBox" style="margin-top:12px; padding:10px; border-radius:8px; background:rgba(255,255,255,0.06); font-size:0.84rem; color:#fde047;">
+              Waiting for FamPay UPI payment...
+            </div>
           </div>
-
-          <div id="cardFormPane" style="display:none;">
-            <div class="pay-field-label"><span>Cardholder Name</span></div>
-            <input type="text" class="pay-input" id="cardHolderInput" placeholder="Full Name as on card">
-            <div class="pay-field-label" style="margin-top:10px;"><span>Card Number</span></div>
-            <input type="text" class="pay-input" id="cardNumberInput" maxlength="19" placeholder="4532 •••• •••• ••••">
+          <div class="legend-package-modal-footer">
+            <button type="button" class="secondary-button" id="payBackBtn">&larr; Edit IGN</button>
+            <span style="font-size:0.78rem; color:var(--text-secondary);">Auto-checking every 2.5s</span>
           </div>
-        </div>
-
-        <div class="legend-package-modal-footer">
-          <div>
-            <div style="font-size:0.8rem; color:var(--text-secondary);">Total Payable</div>
-            <div class="text-title" style="color:var(--positive);" id="payTotalDisplay">₹0</div>
-          </div>
-          <button type="submit" class="primary-button" id="paySubmitBtn">Pay &amp; Connect to In-Game</button>
         </div>
       </form>
     </div>
@@ -151,15 +159,15 @@
     <div class="legend-package-modal-content">
       <button type="button" class="legend-package-modal-close-btn" id="successCloseBtn" aria-label="Close">&times;</button>
       <div class="legend-package-modal-header">
-        <h2 class="text-title" style="color:var(--positive);">Payment Submitted!</h2>
-        <p class="text-desc" style="margin-top:6px;">Your order is queued for verification on <strong>play.lycheemc.fun</strong> (Port <strong>20006</strong>).</p>
+        <h2 class="text-title" style="color:var(--positive);" id="successModalTitle">Payment Verified!</h2>
+        <p class="text-desc" style="margin-top:6px;" id="successModalSub">Delivering your rewards directly on <strong>play.lycheemc.fun</strong> (Port <strong>20006</strong>).</p>
       </div>
       <div class="legend-package-modal-body">
         <div class="pay-section-box">
           <div style="display:flex; justify-content:space-between; margin-bottom:8px;"><span>Player IGN:</span><strong id="successIgn">--</strong></div>
           <div style="display:flex; justify-content:space-between; margin-bottom:8px;"><span>Receipt Email:</span><strong id="successGmail">--</strong></div>
-          <div style="display:flex; justify-content:space-between; margin-bottom:8px;"><span>Method:</span><strong id="successMethod">--</strong></div>
-          <div style="display:flex; justify-content:space-between; margin-bottom:8px;"><span>UTR / Ref:</span><strong id="successUtr" style="color:var(--positive);">--</strong></div>
+          <div style="display:flex; justify-content:space-between; margin-bottom:8px;"><span>Order ID:</span><strong id="successMethod">--</strong></div>
+          <div style="display:flex; justify-content:space-between; margin-bottom:8px;"><span>In-Game Status:</span><strong id="successUtr" style="color:var(--positive);">--</strong></div>
           <div style="display:flex; justify-content:space-between;"><span>Total:</span><strong id="successTotal" style="color:var(--primary-color);">--</strong></div>
         </div>
       </div>
@@ -218,6 +226,6 @@
   </footer>
 
   <div class="toast-notice" id="storeToast"></div>
-  <script src="js/store.js?v=2"></script>
+  <script src="js/store.js?v=3"></script>
 </body>
 </html>

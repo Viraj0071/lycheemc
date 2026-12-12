@@ -3,6 +3,7 @@
    Preserves all LycheeMC ranks, keys, shards, prices, perks, currencies & UPI/UTR
    ============================================================================ */
 (function () {
+  const STORE_API_BASE = 'https://cosmetics.lycheemc.fun';
   const DISCORD_WEBHOOK_URL = '';
   // Hosted separately on store.lycheemc.fun -> links back to www.lycheemc.fun
   const MAIN_SITE_URL = 'https://www.lycheemc.fun';
@@ -169,7 +170,10 @@
     cart: (() => {
       try { return JSON.parse(localStorage.getItem('lycheemc_cart') || '[]'); } catch (_) { return []; }
     })(),
-    modalProductId: null
+    modalProductId: null,
+    activeOrder: null,
+    activeGmail: '',
+    pollTimer: null
   };
 
   function esc(str) {
@@ -261,6 +265,13 @@
     document.getElementById('packageInfoModal').classList.add('open');
   }
 
+  function clearCheckoutPoll() {
+    if (state.pollTimer) {
+      clearInterval(state.pollTimer);
+      state.pollTimer = null;
+    }
+  }
+
   function openCheckoutModal() {
     if (!state.cart.length) {
       showToast('Your cart is empty!');
@@ -272,28 +283,26 @@
       return;
     }
 
+    clearCheckoutPoll();
+    state.activeOrder = null;
     const total = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
     document.getElementById('payIgnInput').value = state.ign;
     document.getElementById('payEditionLabel').textContent = `${state.edition === 'bedrock' ? 'Bedrock / PE' : 'Java Edition'} • play.lycheemc.fun`;
-    document.getElementById('payUpiScanAmount').textContent = `₹${total}`;
     document.getElementById('payTotalDisplay').textContent = state.currency === 'INR' ? `₹${total}` : `${formatPrice(total)} (~₹${total} INR)`;
-    document.getElementById('paySubmitBtn').textContent = `Pay & Connect to In-Game (${formatPrice(total)})`;
+    document.getElementById('paySubmitBtn').disabled = false;
+    document.getElementById('paySubmitBtn').textContent = `Generate UPI QR (${formatPrice(total)})`;
     document.getElementById('payUpiUtr').value = '';
-    switchPayMethod(state.payMethod);
+    document.getElementById('payStepDetails').style.display = 'block';
+    document.getElementById('payStepQr').style.display = 'none';
+    const statusBox = document.getElementById('payStatusBox');
+    if (statusBox) {
+      statusBox.style.color = '#fde047';
+      statusBox.textContent = 'Waiting for FamPay UPI payment...';
+    }
     document.getElementById('checkoutPaymentModal').classList.add('open');
   }
 
-  function switchPayMethod(method) {
-    state.payMethod = method;
-    document.getElementById('tabUpiBtn')?.classList.toggle('active', method === 'upi');
-    document.getElementById('tabCardBtn')?.classList.toggle('active', method === 'card');
-    const upiPane = document.getElementById('upiFormPane');
-    const cardPane = document.getElementById('cardFormPane');
-    if (upiPane) upiPane.style.display = method === 'upi' ? 'block' : 'none';
-    if (cardPane) cardPane.style.display = method === 'card' ? 'block' : 'none';
-  }
-
-  function processPayment(e) {
+  async function processPayment(e) {
     e.preventDefault();
     const ign = document.getElementById('payIgnInput').value.trim();
     const gmail = document.getElementById('payGmailInput').value.trim();
@@ -301,55 +310,136 @@
       showToast('Please enter your Minecraft IGN and Gmail address.');
       return;
     }
-    let utrVal = 'CARD-ONLINE';
-    if (state.payMethod === 'upi') {
-      utrVal = document.getElementById('payUpiUtr').value.trim();
-      if (utrVal.length < 12) {
-        showToast('Please enter a valid 12-digit UPI Ref / UTR number.');
-        document.getElementById('payUpiUtr').focus();
-        return;
-      }
+    if (!/^[A-Za-z0-9_.]{2,16}$/.test(ign)) {
+      showToast('Enter a valid Minecraft IGN (2-16 characters).');
+      return;
     }
 
     state.ign = ign;
+    state.activeGmail = gmail;
     localStorage.setItem('lycheemc_ign', ign);
     updateHeader();
 
-    const total = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
-    const summary = state.cart.map(i => `${i.name} (x${i.qty})`).join(', ');
+    const btn = document.getElementById('paySubmitBtn');
+    btn.disabled = true;
+    btn.textContent = 'Creating order...';
 
-    if (DISCORD_WEBHOOK_URL) {
-      fetch(DISCORD_WEBHOOK_URL, {
+    try {
+      const resp = await fetch(`${STORE_API_BASE}/api/mcstore/orders`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          embeds: [{
-            title: 'New LycheeMC Store Order',
-            color: 0xffd949,
-            fields: [
-              { name: 'Player IGN', value: `${ign} (${state.edition.toUpperCase()})`, inline: true },
-              { name: 'Total', value: `₹${total} (${formatPrice(total)})`, inline: true },
-              { name: 'Method', value: state.payMethod.toUpperCase(), inline: true },
-              { name: 'Items', value: summary },
-              { name: 'UTR / Ref', value: utrVal }
-            ]
-          }]
+          ign,
+          edition: state.edition,
+          email: gmail,
+          items: state.cart.map(i => ({ id: i.id, qty: i.qty }))
         })
-      }).catch(() => {});
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.order) {
+        showToast(data.error || 'Could not create order. Please try again.');
+        btn.disabled = false;
+        btn.textContent = 'Generate UPI QR →';
+        return;
+      }
+
+      state.activeOrder = data.order;
+      document.getElementById('payUpiScanAmount').textContent = `₹${data.order.payAmountStr}`;
+      document.getElementById('payOrderRef').textContent = data.order.orderId;
+      document.getElementById('payStepDetails').style.display = 'none';
+      document.getElementById('payStepQr').style.display = 'block';
+      clearCheckoutPoll();
+      state.pollTimer = setInterval(pollMcOrder, 2500);
+    } catch (err) {
+      showToast('Store verification server temporarily unreachable. Try again in a moment.');
+      btn.disabled = false;
+      btn.textContent = 'Generate UPI QR →';
+    }
+  }
+
+  async function submitMcUtr() {
+    if (!state.activeOrder) return;
+    const utr = document.getElementById('payUpiUtr').value.replace(/\s+/g, '');
+    const statusBox = document.getElementById('payStatusBox');
+    if (!/^\d{12}$/.test(utr)) {
+      statusBox.style.color = '#f87171';
+      statusBox.textContent = 'UTR must be a valid 12-digit numeric UPI reference number.';
+      return;
+    }
+    try {
+      const resp = await fetch(`${STORE_API_BASE}/api/mcstore/orders/${encodeURIComponent(state.activeOrder.orderId)}/submit-utr`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ utr })
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        statusBox.style.color = '#f87171';
+        statusBox.textContent = data.error || 'UTR submission failed.';
+        return;
+      }
+      updateMcOrderUi(data.order);
+    } catch (_) {
+      statusBox.style.color = '#f87171';
+      statusBox.textContent = 'Could not reach verification server.';
+    }
+  }
+
+  async function pollMcOrder() {
+    if (!state.activeOrder) return;
+    try {
+      const resp = await fetch(`${STORE_API_BASE}/api/mcstore/orders/${encodeURIComponent(state.activeOrder.orderId)}`);
+      if (!resp.ok) return;
+      const data = await resp.json();
+      if (data.order) updateMcOrderUi(data.order);
+    } catch (_) {}
+  }
+
+  function updateMcOrderUi(order) {
+    state.activeOrder = order;
+    const statusBox = document.getElementById('payStatusBox');
+    if (!statusBox) return;
+
+    if (order.status === 'REJECTED') {
+      clearCheckoutPoll();
+      statusBox.style.color = '#f87171';
+      statusBox.textContent = 'Order rejected. Verify your UTR or contact Discord support.';
+      return;
     }
 
-    document.getElementById('checkoutPaymentModal').classList.remove('open');
-    document.getElementById('successIgn').textContent = ign;
-    document.getElementById('successGmail').textContent = gmail;
-    document.getElementById('successMethod').textContent = state.payMethod.toUpperCase();
-    document.getElementById('successUtr').textContent = utrVal;
-    document.getElementById('successTotal').textContent = formatPrice(total);
-    document.getElementById('successModal').classList.add('open');
+    if (order.status === 'PENDING_VERIFICATION') {
+      statusBox.style.color = '#fde047';
+      statusBox.textContent = `UTR ${order.utr} received! Waiting for FamPay push or Admin verification...`;
+      return;
+    }
 
-    state.cart = [];
-    saveCart();
-    updateHeader();
-    renderStore();
+    if (order.status === 'PAID') {
+      if (state.cart.length > 0) {
+        state.cart = [];
+        saveCart();
+        updateHeader();
+        renderStore();
+      }
+      statusBox.style.color = '#4ade80';
+      if (order.deliveryStatus === 'DELIVERED') {
+        clearCheckoutPoll();
+        statusBox.textContent = `Verified & Delivered in-game to ${order.ign}!`;
+        document.getElementById('checkoutPaymentModal').classList.remove('open');
+        document.getElementById('successModalTitle').textContent = 'Delivered In-Game!';
+        document.getElementById('successModalSub').innerHTML = `Your rewards have been delivered to <strong>${esc(order.ign)}</strong> on <strong>play.lycheemc.fun</strong>!`;
+        document.getElementById('successIgn').textContent = order.ign;
+        document.getElementById('successGmail').textContent = state.activeGmail || '-';
+        document.getElementById('successMethod').textContent = order.orderId;
+        document.getElementById('successUtr').textContent = `DELIVERED (${order.verifiedBy || 'verified'})`;
+        document.getElementById('successTotal').textContent = `₹${order.payAmountStr}`;
+        document.getElementById('successModal').classList.add('open');
+      } else if (order.deliveryStatus === 'FAILED') {
+        statusBox.style.color = '#fb923c';
+        statusBox.textContent = `Payment Verified! Delivery note: ${order.deliveryNote || 'Retrying shortly...'}`;
+      } else {
+        statusBox.textContent = `Payment Verified (${order.verifiedBy})! ${order.deliveryNote || `Delivering to ${order.ign} on play.lycheemc.fun...`}`;
+      }
+    }
   }
 
   function renderHomeView() {
@@ -643,14 +733,26 @@
     document.getElementById('refundPolicyModal').classList.remove('open');
   });
   document.getElementById('checkoutCloseBtn')?.addEventListener('click', () => {
+    clearCheckoutPoll();
     document.getElementById('checkoutPaymentModal').classList.remove('open');
   });
+  document.getElementById('payBackBtn')?.addEventListener('click', () => {
+    clearCheckoutPoll();
+    document.getElementById('payStepQr').style.display = 'none';
+    document.getElementById('payStepDetails').style.display = 'block';
+    const btn = document.getElementById('paySubmitBtn');
+    if (btn) {
+      btn.disabled = false;
+      const total = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
+      btn.textContent = `Generate UPI QR (${formatPrice(total)})`;
+    }
+  });
+  document.getElementById('btnVerifyUtr')?.addEventListener('click', submitMcUtr);
   document.getElementById('successCloseBtn')?.addEventListener('click', () => {
+    clearCheckoutPoll();
     document.getElementById('successModal').classList.remove('open');
   });
 
-  document.getElementById('tabUpiBtn')?.addEventListener('click', () => switchPayMethod('upi'));
-  document.getElementById('tabCardBtn')?.addEventListener('click', () => switchPayMethod('card'));
   document.getElementById('checkoutPaymentForm')?.addEventListener('submit', processPayment);
 
   renderStore();
