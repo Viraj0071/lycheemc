@@ -1832,12 +1832,18 @@ body.xmas-theme > *:not(.snow-canvas):not(.legend-package-modal) {
 .xmas-cat-img {
   position: relative;
   z-index: 2;
-  width: 72px;
-  height: 72px;
+  width: 92px;
+  height: 92px;
   object-fit: contain;
   image-rendering: pixelated;
-  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
-  margin-left: 2px;
+  filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.45));
+  margin-left: -4px;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
+}
+
+.xmas-cat-card:hover .xmas-cat-img {
+  transform: scale(1.2) rotate(-4deg);
+  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.55));
 }
 
 .xmas-cat-promo-icon {
