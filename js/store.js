@@ -855,7 +855,7 @@
               <p class="text-desc">Need help before checkout or your order hasn't arrived? Contact our team on Discord or Support Hub.</p>
               <div class="xmas-info-actions">
                 <a href="https://discord.gg/tW4gKD4Brv" target="_blank" rel="noopener noreferrer" class="xmas-btn-red">Discord</a>
-                <a href="https://www.lycheemc.fun/support.html" data-main-page="support.html" class="xmas-btn-dark">Contact Us</a>
+                <a href="https://www.lycheemc.fun/support" data-main-page="support" class="xmas-btn-dark">Contact Us</a>
               </div>
             </div>
             <div class="xmas-info-card">
@@ -863,7 +863,7 @@
               <h3 class="xmas-info-title">PAYMENTS</h3>
               <p class="text-desc">Digital goods are delivered automatically to your IGN and are non-refundable once delivered.</p>
               <div class="xmas-info-actions">
-                <a href="https://www.lycheemc.fun/terms.html" data-main-page="terms.html" class="xmas-btn-dark">Terms</a>
+                <a href="https://www.lycheemc.fun/terms" data-main-page="terms" class="xmas-btn-dark">Terms</a>
                 <button type="button" class="xmas-btn-dark" id="openRefundPolicyBtn">Refund Policy</button>
               </div>
             </div>
