@@ -348,11 +348,11 @@
     const ip = 'play.lycheemc.fun';
     if (navigator.clipboard?.writeText) {
       navigator.clipboard.writeText(ip).then(
-        () => showToast('Copied IP: play.lycheemc.fun (Port 20006)'),
-        () => showToast('Server IP: play.lycheemc.fun • Port 20006')
+        () => showToast('Copied IP: play.lycheemc.fun (Port 19132)'),
+        () => showToast('Server IP: play.lycheemc.fun • Port 19132')
       );
     } else {
-      showToast('Server IP: play.lycheemc.fun • Port 20006');
+      showToast('Server IP: play.lycheemc.fun • Port 19132');
     }
   }
 
