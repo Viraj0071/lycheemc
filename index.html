@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/store.css?v=4">
+  <link rel="stylesheet" href="css/store.css?v=5">
 </head>
 <body class="xmas-theme">
   <canvas id="snowCanvas" class="snow-canvas" aria-hidden="true"></canvas>
@@ -119,6 +119,14 @@
               <button type="button" class="secondary-button" id="btnApplyCoupon" style="white-space:nowrap;">Apply</button>
             </div>
             <div id="payCouponStatus" style="font-size:0.78rem; color:#4ade80; margin-top:6px; display:none;"></div>
+            <div class="pay-field-label" style="margin-top:14px;"><span>Payment Method</span></div>
+            <div class="pay-method-tabs">
+              <button type="button" class="pay-method-tab active" data-pay-method="upi">📱 UPI / FamPay QR</button>
+              <button type="button" class="pay-method-tab" data-pay-method="card">💳 Credit / Debit Card</button>
+            </div>
+            <div id="payMethodNote" style="font-size:0.76rem; color:var(--text-secondary); margin-top:6px;">
+              Pay via any UPI app (FamPay, GPay, PhonePe, Paytm) with instant auto-verify.
+            </div>
             <p style="font-size:0.78rem; color:var(--text-secondary); margin-top:10px;">
               Rewards unlock automatically on <strong>play.lycheemc.fun</strong> within seconds of verification.
             </p>
@@ -243,6 +251,6 @@
 
   <div class="toast-notice" id="storeToast"></div>
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-  <script src="js/store.js?v=6"></script>
+  <script src="js/store.js?v=7"></script>
 </body>
 </html>

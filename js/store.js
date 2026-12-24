@@ -219,11 +219,30 @@
     const total = getDiscountedTotal();
     const totalEl = document.getElementById('payTotalDisplay');
     const btnEl = document.getElementById('paySubmitBtn');
+    const noteEl = document.getElementById('payMethodNote');
+    document.querySelectorAll('[data-pay-method]').forEach(b => {
+      b.classList.toggle('active', b.getAttribute('data-pay-method') === state.payMethod);
+    });
+    if (noteEl) {
+      if (state.payMethod === 'card') {
+        noteEl.textContent = state.razorpayEnabled
+          ? 'Pay securely with Visa, Mastercard, RuPay, or International Cards via Razorpay (Instant Auto-Verify).'
+          : 'Card gateway (Razorpay) is not configured yet in ?owner. Switch to UPI / FamPay QR or add Razorpay keys in ?owner.';
+        noteEl.style.color = state.razorpayEnabled ? '#93c5fd' : '#fca5a5';
+      } else {
+        noteEl.textContent = 'Pay via any UPI app (FamPay, GPay, PhonePe, Paytm) with instant auto-verify.';
+        noteEl.style.color = 'var(--text-secondary)';
+      }
+    }
     if (totalEl) totalEl.textContent = state.currency === 'INR' ? `₹${total}` : `${formatPrice(total)} (~₹${total} INR)`;
     if (btnEl && !btnEl.disabled) {
-      btnEl.textContent = state.razorpayEnabled
-        ? `Pay Instantly (${formatPrice(total)}) →`
-        : `Generate UPI QR (${formatPrice(total)})`;
+      if (state.payMethod === 'card') {
+        btnEl.textContent = `Pay with Card (${formatPrice(total)}) →`;
+      } else {
+        btnEl.textContent = state.razorpayEnabled
+          ? `Pay Instantly (${formatPrice(total)}) →`
+          : `Generate UPI QR (${formatPrice(total)})`;
+      }
     }
   }
 
@@ -493,7 +512,12 @@
       }
 
       state.activeOrder = data.order;
-      if (data.razorpay && typeof window.Razorpay === 'function') {
+      if (state.payMethod === 'card' && (!data.razorpay || typeof window.Razorpay !== 'function')) {
+        showToast('Card payments require Razorpay keys in ?owner -> Card Gateway. Switching to UPI QR.');
+        state.payMethod = 'upi';
+        refreshCheckoutTotals();
+      }
+      if ((state.payMethod === 'card' || data.razorpay) && data.razorpay && typeof window.Razorpay === 'function') {
         const rz = new window.Razorpay({
           key: data.razorpay.keyId,
           amount: data.razorpay.amountPaise,
@@ -1073,6 +1097,26 @@
     }
   }
 
+  async function ownerSaveGateway() {
+    const razorpayKeyId = (document.getElementById('ownerRzKeyId')?.value || '').trim();
+    const razorpayKeySecret = (document.getElementById('ownerRzKeySecret')?.value || '').trim();
+    const razorpayWebhookSecret = (document.getElementById('ownerRzWhSecret')?.value || '').trim();
+    try {
+      const resp = await fetch(`${STORE_API_BASE}/api/admin/settings/gateway`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Admin-Key': state.ownerKey },
+        body: JSON.stringify({ razorpayKeyId, razorpayKeySecret, razorpayWebhookSecret })
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) return showToast(data.error || 'Failed to save Card Gateway.');
+      showToast(data.razorpayEnabled ? 'Card Gateway (Razorpay) is LIVE!' : 'Card Gateway settings saved.');
+      syncRemoteCatalog();
+      await fetchOwnerOverview();
+    } catch (_) {
+      showToast('Network error saving Card Gateway.');
+    }
+  }
+
   function statusBadgeHtml(status) {
     const s = String(status || 'PENDING').toUpperCase();
     if (s === 'PAID' || s === 'DELIVERED') return `<span class="owner-badge paid">${esc(s)}</span>`;
@@ -1138,6 +1182,7 @@
           <button type="button" class="cat-tab-pill ${state.ownerTab === 'orders' ? 'active' : ''}" data-owner-tab="orders">Store Requests (${pendingMc.length} pending)</button>
           <button type="button" class="cat-tab-pill ${state.ownerTab === 'cosmetics' ? 'active' : ''}" data-owner-tab="cosmetics">Cosmetics (${pendingCos.length} pending)</button>
           <button type="button" class="cat-tab-pill ${state.ownerTab === 'coupons' ? 'active' : ''}" data-owner-tab="coupons">Promo Codes (${coupons.length})</button>
+          <button type="button" class="cat-tab-pill ${state.ownerTab === 'gateway' ? 'active' : ''}" data-owner-tab="gateway">Card Gateway</button>
           <button type="button" class="cat-tab-pill ${state.ownerTab === 'logs' ? 'active' : ''}" data-owner-tab="logs">Webhook Logs</button>
         </div>
 
@@ -1253,6 +1298,24 @@
           </div>
         ` : ''}
 
+        ${state.ownerTab === 'gateway' ? `
+          <div class="pay-section-box" style="margin-top:16px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+              <strong>💳 Credit / Debit Card Gateway (Razorpay)</strong>
+              ${state.ownerData.gateway?.razorpayEnabled ? '<span class="owner-badge paid">LIVE (CARDS ENABLED)</span>' : '<span class="owner-badge pending">NOT CONFIGURED</span>'}
+            </div>
+            <p class="owner-muted" style="margin-bottom:12px;">
+              Enter your Razorpay API keys to accept Visa, Mastercard, RuPay, and International Cards with instant automatic verification.
+            </p>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px;">
+              <input type="text" class="pay-input" id="ownerRzKeyId" value="${esc(state.ownerData.gateway?.razorpayKeyId || '')}" placeholder="Razorpay Key ID (rzp_live_...)" style="margin:0;">
+              <input type="password" class="pay-input" id="ownerRzKeySecret" placeholder="Razorpay Key Secret (blank to keep)" style="margin:0;">
+              <input type="password" class="pay-input" id="ownerRzWhSecret" placeholder="Webhook Secret (optional)" style="margin:0;">
+            </div>
+            <button type="button" class="primary-button" id="ownerSaveGatewayBtn" style="margin-top:12px;">Save Card Gateway</button>
+          </div>
+        ` : ''}
+
         ${state.ownerTab === 'logs' ? `
           <div class="pay-section-box" style="margin-top:16px;">
             <pre class="owner-logs-pre">${logs.length ? esc(logs.map(l => `[${new Date(l.timestamp).toLocaleString()}] matched=${l.matchedOrderId || 'none'} :: ${l.rawText}`).join('\n')) : 'No webhook events logged yet.'}</pre>
@@ -1317,6 +1380,7 @@
       });
     });
     document.getElementById('ownerSaveCouponBtn')?.addEventListener('click', ownerSaveCoupon);
+    document.getElementById('ownerSaveGatewayBtn')?.addEventListener('click', ownerSaveGateway);
     document.querySelectorAll('[data-owner-del-coupon]').forEach(btn => {
       btn.addEventListener('click', () => ownerDeleteCoupon(btn.getAttribute('data-owner-del-coupon')));
     });
@@ -1447,7 +1511,13 @@
     }
   });
   document.getElementById('btnVerifyUtr')?.addEventListener('click', submitMcUtr);
-  document.getElementById('btnApplyCoupon')?.addEventListener('click', applyCoupon);
+  document.getElementById('btnApplyCoupon')?.addEventListener('click', () => applyCoupon());
+  document.querySelectorAll('[data-pay-method]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.payMethod = btn.getAttribute('data-pay-method') || 'upi';
+      refreshCheckoutTotals();
+    });
+  });
   document.getElementById('successCloseBtn')?.addEventListener('click', () => {
     clearCheckoutPoll();
     document.getElementById('successModal').classList.remove('open');
