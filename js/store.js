@@ -790,30 +790,38 @@
         <div class="xmas-main-col">
           <div class="xmas-cat-grid">
             <button type="button" class="xmas-cat-card xmas-cat-red" data-open-cat="ranks">
+              <span class="xmas-cat-snow" aria-hidden="true"></span>
+              <span class="xmas-cat-ribbon" aria-hidden="true"></span>
               <img src="public/images/ranks/lychee-plus.png" alt="Permanent Ranks" class="xmas-cat-img">
               <div class="xmas-cat-info">
-                <h2>RANKS &rarr;</h2>
+                <h2>RANKS &#9654;</h2>
                 <p>Perks, homes &amp; prefixes</p>
               </div>
             </button>
             <button type="button" class="xmas-cat-card xmas-cat-green" data-open-cat="keys">
+              <span class="xmas-cat-snow" aria-hidden="true"></span>
+              <span class="xmas-cat-ribbon" aria-hidden="true"></span>
               <img src="public/images/keys/monthly-key.png" alt="Crate Keys" class="xmas-cat-img">
               <div class="xmas-cat-info">
-                <h2>KEYS &rarr;</h2>
+                <h2>KEYS &#9654;</h2>
                 <p>Crate keys with top loot</p>
               </div>
             </button>
             <button type="button" class="xmas-cat-card xmas-cat-green" data-open-cat="shards">
+              <span class="xmas-cat-snow" aria-hidden="true"></span>
+              <span class="xmas-cat-ribbon" aria-hidden="true"></span>
               <img src="public/images/shards/10k-shards.png" alt="Lychee Shards" class="xmas-cat-img">
               <div class="xmas-cat-info">
-                <h2>SHARDS &rarr;</h2>
+                <h2>SHARDS &#9654;</h2>
                 <p>Spend them in-game</p>
               </div>
             </button>
             <button type="button" class="xmas-cat-card xmas-cat-red" data-apply-xmas="ranks">
+              <span class="xmas-cat-snow" aria-hidden="true"></span>
+              <span class="xmas-cat-ribbon" aria-hidden="true"></span>
               <div class="xmas-cat-promo-icon">🎄</div>
               <div class="xmas-cat-info">
-                <h2>CHRISTMAS25 &rarr;</h2>
+                <h2>CHRISTMAS25 &#9654;</h2>
                 <p>25% OFF any item! Click to apply</p>
               </div>
             </button>

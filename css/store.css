@@ -1778,16 +1778,42 @@ body.xmas-theme > *:not(.snow-canvas):not(.legend-package-modal) {
   position: relative;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 16px;
-  padding: 20px;
+  padding: 26px 24px 20px;
+  min-height: 118px;
   border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  border-top: 7px solid #f8fafc;
   color: #fff;
   cursor: pointer;
-  text-align: left;
+  text-align: right;
   overflow: hidden;
   transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.xmas-cat-snow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 14px;
+  z-index: 3;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 12px 2px, #ffffff 10px, transparent 11px) 0 0 / 24px 14px repeat-x,
+    linear-gradient(180deg, #ffffff 0%, #f1f5f9 55%, transparent 56%);
+}
+
+.xmas-cat-ribbon {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 52px;
+  width: 22px;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(90deg, #b45309 0%, #fde047 35%, #fef08a 52%, #f59e0b 78%, #92400e 100%);
+  box-shadow: 0 0 12px rgba(0, 0, 0, 0.35);
 }
 
 .xmas-cat-card:hover {
@@ -1804,22 +1830,36 @@ body.xmas-theme > *:not(.snow-canvas):not(.legend-package-modal) {
 }
 
 .xmas-cat-img {
-  width: 68px;
-  height: 68px;
+  position: relative;
+  z-index: 2;
+  width: 72px;
+  height: 72px;
   object-fit: contain;
-  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.4));
+  border-radius: 12px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+  margin-left: 2px;
 }
 
 .xmas-cat-promo-icon {
-  width: 68px;
-  height: 68px;
+  position: relative;
+  z-index: 2;
+  width: 72px;
+  height: 72px;
   display: grid;
   place-items: center;
-  font-size: 2.8rem;
+  font-size: 3rem;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.45));
+}
+
+.xmas-cat-info {
+  position: relative;
+  z-index: 2;
+  margin-left: auto;
+  text-align: right;
 }
 
 .xmas-cat-info h2 {
-  font-size: 1.2rem;
+  font-size: 1.25rem;
   font-weight: 900;
   letter-spacing: 0.02em;
 }
