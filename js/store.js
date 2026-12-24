@@ -81,9 +81,9 @@
       priceNum: 49,
       category: 'keys',
       img: 'public/images/keys/matrix-key.png',
-      reward: '1x Key + 250 Shards',
+      reward: '5x Keys + 250 Shards',
       desc: 'High-tech mystery crate key unlocking enchanted gear, cosmetic tags, and currency rewards.',
-      perks: ['1x Matrix Crate Key', 'Guaranteed +250 Bonus Shards', 'Unlocks Cyber Gear & Glow Tags', 'Instant Delivery to Inventory']
+      perks: ['5x Matrix Crate Keys', 'Guaranteed +250 Bonus Shards', 'Unlocks Cyber Gear & Glow Tags', 'Instant Delivery to Inventory']
     },
     {
       id: 'key-arcane',
@@ -91,9 +91,9 @@
       priceNum: 99,
       category: 'keys',
       img: 'public/images/keys/arcane-key.png',
-      reward: '2x Keys + 600 Shards',
+      reward: '5x Keys + 600 Shards',
       desc: 'Ancient spellbound crate unlocking mystic artifacts, rare weapons, and boost scrolls.',
-      perks: ['2x Arcane Crate Keys', 'Guaranteed +600 Bonus Shards', 'Unlocks Mystic Weapons & Scrolls', 'Instant Delivery to Inventory']
+      perks: ['5x Arcane Crate Keys', 'Guaranteed +600 Bonus Shards', 'Unlocks Mystic Weapons & Scrolls', 'Instant Delivery to Inventory']
     },
     {
       id: 'key-monthly',
@@ -102,9 +102,9 @@
       category: 'keys',
       img: 'public/images/keys/monthly-key.png',
       highlight: true,
-      reward: '3x Keys + 1,500 Shards',
+      reward: '5x Keys + 1,500 Shards',
       desc: 'Exclusive monthly crate unlocking legendary limited-edition tools, armor, and massive shards.',
-      perks: ['3x Monthly Crate Keys', 'Guaranteed +1,500 Bonus Shards', 'Unlocks Limited Edition Armor & Tools', 'Instant Delivery to Inventory']
+      perks: ['5x Monthly Crate Keys', 'Guaranteed +1,500 Bonus Shards', 'Unlocks Limited Edition Armor & Tools', 'Instant Delivery to Inventory']
     }
   ];
 
@@ -160,8 +160,10 @@
     shards: { title: 'Lychee Shards', items: SHARDS }
   };
 
+  const isOwnerUrl = new URLSearchParams(window.location.search).has('owner');
+
   const state = {
-    view: 'home', // 'home' | 'category' | 'login' | 'cart'
+    view: isOwnerUrl ? 'owner' : 'home', // 'home' | 'category' | 'login' | 'cart' | 'owner'
     category: 'ranks',
     currency: localStorage.getItem('lycheemc_currency') || 'INR',
     ign: localStorage.getItem('lycheemc_ign') || '',
@@ -173,8 +175,96 @@
     modalProductId: null,
     activeOrder: null,
     activeGmail: '',
-    pollTimer: null
+    coupon: null,
+    razorpayEnabled: false,
+    pollTimer: null,
+    ownerKey: sessionStorage.getItem('lychee_owner_key') || '',
+    ownerData: null,
+    ownerError: '',
+    ownerLoading: false,
+    ownerFilter: 'PENDING',
+    ownerTab: 'orders'
   };
+
+  async function syncRemoteCatalog() {
+    try {
+      const resp = await fetch(`${STORE_API_BASE}/api/mcstore/catalog`);
+      if (!resp.ok) return;
+      const data = await resp.json();
+      state.razorpayEnabled = Boolean(data.razorpayEnabled);
+      if (Array.isArray(data.items)) {
+        const map = new Map(data.items.map(i => [i.id, i]));
+        for (const p of ALL_PRODUCTS) {
+          const remote = map.get(p.id);
+          if (!remote) continue;
+          p.priceNum = Number(remote.effectivePriceInr || remote.priceInr || p.priceNum);
+          if (remote.reward) p.reward = remote.reward;
+          if (remote.desc) p.desc = remote.desc;
+          if (remote.salePercent > 0) p.badgeText = `${remote.salePercent}% OFF`;
+        }
+        renderStore();
+      }
+    } catch (_) {}
+  }
+
+  function getDiscountedTotal() {
+    const raw = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
+    if (state.coupon && state.coupon.percent > 0) {
+      return Math.max(1, Math.round(raw * (100 - state.coupon.percent) / 100));
+    }
+    return raw;
+  }
+
+  function refreshCheckoutTotals() {
+    const total = getDiscountedTotal();
+    const totalEl = document.getElementById('payTotalDisplay');
+    const btnEl = document.getElementById('paySubmitBtn');
+    if (totalEl) totalEl.textContent = state.currency === 'INR' ? `₹${total}` : `${formatPrice(total)} (~₹${total} INR)`;
+    if (btnEl && !btnEl.disabled) {
+      btnEl.textContent = state.razorpayEnabled
+        ? `Pay Instantly (${formatPrice(total)}) →`
+        : `Generate UPI QR (${formatPrice(total)})`;
+    }
+  }
+
+  async function applyCoupon() {
+    const input = document.getElementById('payCouponInput');
+    const statusEl = document.getElementById('payCouponStatus');
+    const code = (input ? input.value : '').trim().toUpperCase();
+    if (!code) {
+      state.coupon = null;
+      if (statusEl) statusEl.style.display = 'none';
+      refreshCheckoutTotals();
+      return;
+    }
+    try {
+      const resp = await fetch(`${STORE_API_BASE}/api/mcstore/coupons/validate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code })
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) {
+        state.coupon = null;
+        if (statusEl) {
+          statusEl.style.display = 'block';
+          statusEl.style.color = '#f87171';
+          statusEl.textContent = data.error || 'Invalid coupon code.';
+        }
+        refreshCheckoutTotals();
+        return;
+      }
+      state.coupon = { code: data.code, percent: data.percent };
+      if (statusEl) {
+        statusEl.style.display = 'block';
+        statusEl.style.color = '#4ade80';
+        statusEl.textContent = `Coupon ${data.code} applied: ${data.percent}% OFF!`;
+      }
+      refreshCheckoutTotals();
+    } catch (_) {
+      showToast('Could not validate coupon right now.');
+    }
+  }
 
   function esc(str) {
     return String(str ?? '')
@@ -285,12 +375,17 @@
 
     clearCheckoutPoll();
     state.activeOrder = null;
-    const total = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
+    state.coupon = null;
     document.getElementById('payIgnInput').value = state.ign;
+    const giftEl = document.getElementById('payGiftIgnInput');
+    if (giftEl) giftEl.value = '';
+    const cpEl = document.getElementById('payCouponInput');
+    if (cpEl) cpEl.value = '';
+    const cpSt = document.getElementById('payCouponStatus');
+    if (cpSt) cpSt.style.display = 'none';
     document.getElementById('payEditionLabel').textContent = `${state.edition === 'bedrock' ? 'Bedrock / PE' : 'Java Edition'} • play.lycheemc.fun`;
-    document.getElementById('payTotalDisplay').textContent = state.currency === 'INR' ? `₹${total}` : `${formatPrice(total)} (~₹${total} INR)`;
     document.getElementById('paySubmitBtn').disabled = false;
-    document.getElementById('paySubmitBtn').textContent = `Generate UPI QR (${formatPrice(total)})`;
+    refreshCheckoutTotals();
     document.getElementById('payUpiUtr').value = '';
     document.getElementById('payStepDetails').style.display = 'block';
     document.getElementById('payStepQr').style.display = 'none';
@@ -305,6 +400,7 @@
   async function processPayment(e) {
     e.preventDefault();
     const ign = document.getElementById('payIgnInput').value.trim();
+    const giftTo = (document.getElementById('payGiftIgnInput')?.value || '').trim();
     const gmail = document.getElementById('payGmailInput').value.trim();
     if (!ign || !gmail) {
       showToast('Please enter your Minecraft IGN and Gmail address.');
@@ -312,6 +408,10 @@
     }
     if (!/^[A-Za-z0-9_.]{2,16}$/.test(ign)) {
       showToast('Enter a valid Minecraft IGN (2-16 characters).');
+      return;
+    }
+    if (giftTo && !/^[A-Za-z0-9_.]{2,16}$/.test(giftTo)) {
+      showToast('Enter a valid recipient Minecraft IGN (2-16 characters).');
       return;
     }
 
@@ -330,6 +430,8 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ign,
+          giftTo: giftTo || undefined,
+          couponCode: state.coupon ? state.coupon.code : undefined,
           edition: state.edition,
           email: gmail,
           items: state.cart.map(i => ({ id: i.id, qty: i.qty }))
@@ -339,11 +441,49 @@
       if (!resp.ok || !data.order) {
         showToast(data.error || 'Could not create order. Please try again.');
         btn.disabled = false;
-        btn.textContent = 'Generate UPI QR →';
+        refreshCheckoutTotals();
         return;
       }
 
       state.activeOrder = data.order;
+      if (data.razorpay && typeof window.Razorpay === 'function') {
+        const rz = new window.Razorpay({
+          key: data.razorpay.keyId,
+          amount: data.razorpay.amountPaise,
+          currency: 'INR',
+          name: 'LycheeMC Store',
+          description: `Order ${data.order.orderId} for ${data.order.ign}`,
+          order_id: data.razorpay.orderId,
+          prefill: { email: gmail },
+          theme: { color: '#ef4444' },
+          handler: async function (rzResp) {
+            try {
+              const vResp = await fetch(`${STORE_API_BASE}/api/mcstore/orders/${encodeURIComponent(data.order.orderId)}/razorpay-verify`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(rzResp)
+              });
+              const vData = await vResp.json();
+              if (vResp.ok && vData.order && vData.order.status === 'PAID') {
+                onMcOrderPaid(vData.order);
+                return;
+              }
+            } catch (_) {}
+            showToast('Payment captured! Checking delivery status...');
+            clearCheckoutPoll();
+            state.pollTimer = setInterval(pollMcOrder, 2500);
+          },
+          modal: {
+            ondismiss: function () {
+              btn.disabled = false;
+              refreshCheckoutTotals();
+            }
+          }
+        });
+        rz.open();
+        return;
+      }
+
       document.getElementById('payUpiScanAmount').textContent = `₹${data.order.payAmountStr}`;
       document.getElementById('payOrderRef').textContent = data.order.orderId;
       document.getElementById('payStepDetails').style.display = 'none';
@@ -353,7 +493,7 @@
     } catch (err) {
       showToast('Store verification server temporarily unreachable. Try again in a moment.');
       btn.disabled = false;
-      btn.textContent = 'Generate UPI QR →';
+      refreshCheckoutTotals();
     }
   }
 
@@ -633,10 +773,292 @@
     `;
   }
 
+  async function fetchOwnerOverview(overrideKey) {
+    const keyToUse = (typeof overrideKey === 'string' ? overrideKey : state.ownerKey).trim();
+    if (!keyToUse) {
+      state.ownerError = 'Please enter the owner password.';
+      renderStore();
+      return;
+    }
+    state.ownerLoading = true;
+    state.ownerError = '';
+    renderStore();
+    try {
+      const resp = await fetch(`${STORE_API_BASE}/api/admin/overview`, {
+        headers: { 'X-Admin-Key': keyToUse }
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        state.ownerKey = '';
+        state.ownerData = null;
+        sessionStorage.removeItem('lychee_owner_key');
+        state.ownerError = data.error || 'Incorrect password.';
+        state.ownerLoading = false;
+        renderStore();
+        return;
+      }
+      state.ownerKey = keyToUse;
+      sessionStorage.setItem('lychee_owner_key', keyToUse);
+      state.ownerData = data;
+      state.ownerError = '';
+      state.ownerLoading = false;
+      renderStore();
+    } catch (_) {
+      state.ownerLoading = false;
+      state.ownerError = 'Could not connect to store backend (cosmetics.lycheemc.fun).';
+      renderStore();
+    }
+  }
+
+  async function ownerOrderAction(orderId, action) {
+    if (!state.ownerKey) return;
+    try {
+      const resp = await fetch(`${STORE_API_BASE}/api/admin/orders/${encodeURIComponent(orderId)}/${action}`, {
+        method: 'POST',
+        headers: { 'X-Admin-Key': state.ownerKey }
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        showToast(data.error || `Failed to ${action} order.`);
+        return;
+      }
+      const verb = action === 'approve' ? 'Allowed' : action === 'reject' ? 'Denied' : 'Requeued';
+      showToast(`Order ${orderId}: ${verb}!`);
+      await fetchOwnerOverview();
+    } catch (_) {
+      showToast('Network error updating order.');
+    }
+  }
+
+  async function ownerSaveCoupon() {
+    const code = (document.getElementById('ownerCouponCode')?.value || '').trim().toUpperCase();
+    const percent = Number(document.getElementById('ownerCouponPercent')?.value || 20);
+    const maxUses = Number(document.getElementById('ownerCouponMaxUses')?.value || 0);
+    if (!code) return showToast('Enter a coupon code.');
+    try {
+      const resp = await fetch(`${STORE_API_BASE}/api/admin/coupons/save`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Admin-Key': state.ownerKey },
+        body: JSON.stringify({ code, percent, maxUses, active: true })
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) return showToast(data.error || 'Failed to save coupon.');
+      showToast(`Coupon ${code} saved!`);
+      await fetchOwnerOverview();
+    } catch (_) {
+      showToast('Network error saving coupon.');
+    }
+  }
+
+  async function ownerDeleteCoupon(code) {
+    try {
+      const resp = await fetch(`${STORE_API_BASE}/api/admin/coupons/delete`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Admin-Key': state.ownerKey },
+        body: JSON.stringify({ code })
+      });
+      if (!resp.ok) return showToast('Failed to delete coupon.');
+      showToast(`Coupon ${code} deleted.`);
+      await fetchOwnerOverview();
+    } catch (_) {
+      showToast('Network error deleting coupon.');
+    }
+  }
+
+  function statusBadgeHtml(status) {
+    const s = String(status || 'PENDING').toUpperCase();
+    if (s === 'PAID' || s === 'DELIVERED') return `<span class="owner-badge paid">${esc(s)}</span>`;
+    if (s === 'REJECTED' || s === 'FAILED') return `<span class="owner-badge rejected">${esc(s)}</span>`;
+    return `<span class="owner-badge pending">${esc(s)}</span>`;
+  }
+
+  function renderOwnerView() {
+    if (!state.ownerKey || !state.ownerData) {
+      return `
+        <div class="login-page-block owner-login-card">
+          <div class="textbox-accent-block"></div>
+          <div class="login-page-content">
+            <h2 class="text-header">OWNER ADMIN ACCESS</h2>
+            <p class="text-desc" style="max-width:520px;">
+              Enter the owner password to view incoming payment requests and allow or deny orders on <strong>store.lycheemc.fun</strong>.
+            </p>
+            <form class="login-form" id="ownerLoginForm">
+              <input type="password" class="login-input" id="ownerPasswordInput" placeholder="Enter owner password" autocomplete="current-password" required autofocus>
+              <button type="submit" class="primary-button" ${state.ownerLoading ? 'disabled' : ''}>${state.ownerLoading ? 'Checking...' : 'Unlock Admin'}</button>
+            </form>
+            ${state.ownerError ? `<div class="owner-error-box">${esc(state.ownerError)}</div>` : ''}
+            <button type="button" class="secondary-button" id="backStoreHomeBtn">&larr; Back to Store</button>
+          </div>
+        </div>
+      `;
+    }
+
+    const mcOrders = state.ownerData.mcOrders || [];
+    const cosOrders = state.ownerData.orders || [];
+    const coupons = state.ownerData.coupons || [];
+    const logs = state.ownerData.webhookLogs || [];
+
+    const pendingMc = mcOrders.filter(o => o.status !== 'PAID' && o.status !== 'REJECTED');
+    const pendingCos = cosOrders.filter(o => o.status !== 'PAID' && o.status !== 'REJECTED');
+    const totalPending = pendingMc.length + pendingCos.length;
+
+    const filterFn = (o) => {
+      if (state.ownerFilter === 'PENDING') return o.status !== 'PAID' && o.status !== 'REJECTED';
+      if (state.ownerFilter === 'PAID') return o.status === 'PAID';
+      if (state.ownerFilter === 'REJECTED') return o.status === 'REJECTED';
+      return true;
+    };
+
+    const filteredMc = mcOrders.filter(filterFn);
+    const filteredCos = cosOrders.filter(filterFn);
+
+    return `
+      <div class="owner-admin-shell">
+        <div class="owner-topbar">
+          <div>
+            <h2 class="text-header" style="margin:0;">OWNER ADMIN PANEL</h2>
+            <p class="text-desc" style="margin-top:4px;">Allow or deny store requests &bull; Pending Requests: <strong style="color:var(--primary-color);">${totalPending}</strong></p>
+          </div>
+          <div class="owner-topbar-actions">
+            <button type="button" class="primary-button" id="ownerRefreshBtn" ${state.ownerLoading ? 'disabled' : ''}>${state.ownerLoading ? 'Refreshing...' : 'Refresh'}</button>
+            <button type="button" class="secondary-button" id="ownerLogoutBtn">Lock</button>
+            <button type="button" class="secondary-button" id="backStoreHomeBtn">&larr; Store</button>
+          </div>
+        </div>
+
+        <div class="owner-tabs">
+          <button type="button" class="cat-tab-pill ${state.ownerTab === 'orders' ? 'active' : ''}" data-owner-tab="orders">Store Requests (${pendingMc.length} pending)</button>
+          <button type="button" class="cat-tab-pill ${state.ownerTab === 'cosmetics' ? 'active' : ''}" data-owner-tab="cosmetics">Cosmetics (${pendingCos.length} pending)</button>
+          <button type="button" class="cat-tab-pill ${state.ownerTab === 'coupons' ? 'active' : ''}" data-owner-tab="coupons">Coupons (${coupons.length})</button>
+          <button type="button" class="cat-tab-pill ${state.ownerTab === 'logs' ? 'active' : ''}" data-owner-tab="logs">Webhook Logs</button>
+        </div>
+
+        ${(state.ownerTab === 'orders' || state.ownerTab === 'cosmetics') ? `
+          <div class="owner-filter-row">
+            ${['PENDING', 'ALL', 'PAID', 'REJECTED'].map(f => `
+              <button type="button" class="owner-filter-pill ${state.ownerFilter === f ? 'active' : ''}" data-owner-filter="${f}">${f === 'PENDING' ? 'Pending' : f === 'ALL' ? 'All' : f === 'PAID' ? 'Allowed / Paid' : 'Denied'}</button>
+            `).join('')}
+          </div>
+        ` : ''}
+
+        ${state.ownerTab === 'orders' ? `
+          <div class="owner-table-wrap">
+            <table class="owner-table">
+              <thead>
+                <tr>
+                  <th>Order ID</th>
+                  <th>Player IGN</th>
+                  <th>Items</th>
+                  <th>Amount</th>
+                  <th>UTR / Ref</th>
+                  <th>Status</th>
+                  <th>Delivery</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filteredMc.length ? filteredMc.map(o => `
+                  <tr>
+                    <td><code>${esc(o.orderId)}</code><br><small class="owner-muted">${o.createdAt ? new Date(o.createdAt).toLocaleString() : ''}</small></td>
+                    <td><strong>${esc(o.ign)}</strong> <small class="owner-muted">(${esc(o.edition || 'java')})</small>${o.buyerIgn && o.buyerIgn !== o.ign ? `<br><small style="color:#f9a8d4;">Gift from ${esc(o.buyerIgn)}</small>` : ''}</td>
+                    <td>${esc((o.items || []).map(i => `${i.name} x${i.qty || 1}`).join(', '))}${o.couponCode ? `<br><small style="color:#4ade80;">Coupon: ${esc(o.couponCode)} (-${o.discountPercent}%)</small>` : ''}</td>
+                    <td><strong>₹${(Number(o.payPaise || 0) / 100).toFixed(2)}</strong></td>
+                    <td><code>${esc(o.utr || '-')}</code></td>
+                    <td>${statusBadgeHtml(o.status)}</td>
+                    <td>${statusBadgeHtml(o.deliveryStatus || 'PENDING')}${o.deliveryNote ? `<br><small class="owner-muted">${esc(o.deliveryNote)}</small>` : ''}</td>
+                    <td>
+                      <div class="owner-action-btns">
+                        ${o.status !== 'PAID' ? `<button type="button" class="owner-btn-allow" data-owner-act="approve" data-order-id="${esc(o.orderId)}">Allow</button>` : ''}
+                        ${o.status !== 'PAID' && o.status !== 'REJECTED' ? `<button type="button" class="owner-btn-deny" data-owner-act="reject" data-order-id="${esc(o.orderId)}">Deny</button>` : ''}
+                        ${o.status === 'PAID' && o.deliveryStatus !== 'DELIVERED' ? `<button type="button" class="owner-btn-requeue" data-owner-act="requeue" data-order-id="${esc(o.orderId)}">Requeue</button>` : ''}
+                        ${o.status === 'PAID' && o.deliveryStatus === 'DELIVERED' ? '<span class="owner-muted">Done</span>' : ''}
+                      </div>
+                    </td>
+                  </tr>
+                `).join('') : `<tr><td colspan="8" style="text-align:center; padding:24px; color:var(--text-secondary);">No ${state.ownerFilter.toLowerCase()} store requests found.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        ` : ''}
+
+        ${state.ownerTab === 'cosmetics' ? `
+          <div class="owner-table-wrap">
+            <table class="owner-table">
+              <thead>
+                <tr>
+                  <th>Order ID</th>
+                  <th>Player IGN</th>
+                  <th>Cosmetics</th>
+                  <th>Amount</th>
+                  <th>UTR / Ref</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filteredCos.length ? filteredCos.map(o => `
+                  <tr>
+                    <td><code>${esc(o.orderId)}</code></td>
+                    <td><strong>${esc(o.ign)}</strong></td>
+                    <td>${esc((o.items || []).map(i => i.name).join(', '))}</td>
+                    <td><strong>₹${(Number(o.payPaise || 0) / 100).toFixed(2)}</strong></td>
+                    <td><code>${esc(o.utr || '-')}</code></td>
+                    <td>${statusBadgeHtml(o.status)}</td>
+                    <td>
+                      <div class="owner-action-btns">
+                        ${o.status !== 'PAID' ? `<button type="button" class="owner-btn-allow" data-owner-act="approve" data-order-id="${esc(o.orderId)}">Allow</button>` : ''}
+                        ${o.status !== 'PAID' && o.status !== 'REJECTED' ? `<button type="button" class="owner-btn-deny" data-owner-act="reject" data-order-id="${esc(o.orderId)}">Deny</button>` : ''}
+                        ${o.status === 'PAID' ? '<span class="owner-muted">Done</span>' : ''}
+                      </div>
+                    </td>
+                  </tr>
+                `).join('') : `<tr><td colspan="7" style="text-align:center; padding:24px; color:var(--text-secondary);">No ${state.ownerFilter.toLowerCase()} cosmetics requests found.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        ` : ''}
+
+        ${state.ownerTab === 'coupons' ? `
+          <div class="pay-section-box" style="margin-top:16px;">
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+              <input type="text" class="pay-input" id="ownerCouponCode" placeholder="Code (e.g. LAUNCH20)" style="margin:0; flex:1; min-width:160px; text-transform:uppercase;">
+              <input type="number" class="pay-input" id="ownerCouponPercent" placeholder="Discount %" min="1" max="90" value="20" style="margin:0; width:120px;">
+              <input type="number" class="pay-input" id="ownerCouponMaxUses" placeholder="Max uses (0=∞)" min="0" value="0" style="margin:0; width:140px;">
+              <button type="button" class="primary-button" id="ownerSaveCouponBtn">Add / Update</button>
+            </div>
+            <div class="owner-table-wrap">
+              <table class="owner-table">
+                <thead><tr><th>Code</th><th>Discount</th><th>Uses</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody>
+                  ${coupons.length ? coupons.map(c => `
+                    <tr>
+                      <td><code>${esc(c.code)}</code></td>
+                      <td>${Number(c.percent)}% OFF</td>
+                      <td>${Number(c.uses || 0)} / ${c.maxUses > 0 ? Number(c.maxUses) : '∞'}</td>
+                      <td>${c.active ? '<span class="owner-badge paid">ACTIVE</span>' : '<span class="owner-badge rejected">PAUSED</span>'}</td>
+                      <td><button type="button" class="owner-btn-deny" data-owner-del-coupon="${esc(c.code)}">Delete</button></td>
+                    </tr>
+                  `).join('') : '<tr><td colspan="5" style="text-align:center; padding:18px; color:var(--text-secondary);">No coupons yet.</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ` : ''}
+
+        ${state.ownerTab === 'logs' ? `
+          <div class="pay-section-box" style="margin-top:16px;">
+            <pre class="owner-logs-pre">${logs.length ? esc(logs.map(l => `[${new Date(l.timestamp).toLocaleString()}] matched=${l.matchedOrderId || 'none'} :: ${l.rawText}`).join('\n')) : 'No webhook events logged yet.'}</pre>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }
+
   function renderStore() {
     const mount = document.getElementById('storeViewMount');
     if (!mount) return;
-    if (state.view === 'category') mount.innerHTML = renderCategoryView();
+    if (state.view === 'owner') mount.innerHTML = renderOwnerView();
+    else if (state.view === 'category') mount.innerHTML = renderCategoryView();
     else if (state.view === 'login') mount.innerHTML = renderLoginView();
     else if (state.view === 'cart') mount.innerHTML = renderCartView();
     else mount.innerHTML = renderHomeView();
@@ -649,7 +1071,47 @@
     document.querySelectorAll('[data-open-cat]').forEach(el => {
       el.addEventListener('click', () => setView('category', el.getAttribute('data-open-cat')));
     });
-    document.getElementById('backStoreHomeBtn')?.addEventListener('click', () => setView('home'));
+    document.getElementById('backStoreHomeBtn')?.addEventListener('click', () => {
+      if (new URLSearchParams(window.location.search).has('owner')) {
+        history.replaceState({}, '', window.location.pathname);
+      }
+      setView('home');
+    });
+
+    document.getElementById('ownerLoginForm')?.addEventListener('submit', e => {
+      e.preventDefault();
+      const pw = document.getElementById('ownerPasswordInput')?.value || '';
+      fetchOwnerOverview(pw);
+    });
+    document.getElementById('ownerRefreshBtn')?.addEventListener('click', () => fetchOwnerOverview());
+    document.getElementById('ownerLogoutBtn')?.addEventListener('click', () => {
+      state.ownerKey = '';
+      state.ownerData = null;
+      state.ownerError = '';
+      sessionStorage.removeItem('lychee_owner_key');
+      renderStore();
+    });
+    document.querySelectorAll('[data-owner-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.ownerTab = btn.getAttribute('data-owner-tab');
+        renderStore();
+      });
+    });
+    document.querySelectorAll('[data-owner-filter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.ownerFilter = btn.getAttribute('data-owner-filter');
+        renderStore();
+      });
+    });
+    document.querySelectorAll('[data-owner-act]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        ownerOrderAction(btn.getAttribute('data-order-id'), btn.getAttribute('data-owner-act'));
+      });
+    });
+    document.getElementById('ownerSaveCouponBtn')?.addEventListener('click', ownerSaveCoupon);
+    document.querySelectorAll('[data-owner-del-coupon]').forEach(btn => {
+      btn.addEventListener('click', () => ownerDeleteCoupon(btn.getAttribute('data-owner-del-coupon')));
+    });
     document.getElementById('openRefundPolicyBtn')?.addEventListener('click', () => {
       document.getElementById('refundPolicyModal').classList.add('open');
     });
@@ -748,6 +1210,7 @@
     }
   });
   document.getElementById('btnVerifyUtr')?.addEventListener('click', submitMcUtr);
+  document.getElementById('btnApplyCoupon')?.addEventListener('click', applyCoupon);
   document.getElementById('successCloseBtn')?.addEventListener('click', () => {
     clearCheckoutPoll();
     document.getElementById('successModal').classList.remove('open');
@@ -756,4 +1219,8 @@
   document.getElementById('checkoutPaymentForm')?.addEventListener('submit', processPayment);
 
   renderStore();
+  if (isOwnerUrl && state.ownerKey) {
+    fetchOwnerOverview();
+  }
+  syncRemoteCatalog();
 })();

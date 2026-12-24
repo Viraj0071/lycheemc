@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/store.css?v=2">
+  <link rel="stylesheet" href="css/store.css?v=3">
 </head>
 <body>
   <div class="store-root">
@@ -103,8 +103,16 @@
             <input type="text" class="pay-input" id="payIgnInput" maxlength="16" required>
             <div class="pay-field-label" style="margin-top:12px;"><span>Gmail Address (for Receipt)</span><span style="color:var(--positive);">*Required</span></div>
             <input type="email" class="pay-input" id="payGmailInput" placeholder="yourname@gmail.com" required>
+            <div class="pay-field-label"><span>Gift to Friend (Optional)</span></div>
+            <input type="text" class="pay-input" id="payGiftIgnInput" placeholder="Leave blank for yourself, or enter friend's IGN" maxlength="16">
+            <div class="pay-field-label"><span>Coupon Code (Optional)</span></div>
+            <div style="display:flex; gap:8px; margin-top:6px;">
+              <input type="text" class="pay-input" id="payCouponInput" placeholder="e.g. LAUNCH20" style="margin:0; flex:1; text-transform:uppercase;">
+              <button type="button" class="secondary-button" id="btnApplyCoupon" style="white-space:nowrap;">Apply</button>
+            </div>
+            <div id="payCouponStatus" style="font-size:0.78rem; color:#4ade80; margin-top:6px; display:none;"></div>
             <p style="font-size:0.78rem; color:var(--text-secondary); margin-top:10px;">
-              Rewards unlock automatically on <strong>play.lycheemc.fun</strong> within seconds of FamPay UPI verification.
+              Rewards unlock automatically on <strong>play.lycheemc.fun</strong> within seconds of verification.
             </p>
           </div>
           <div class="legend-package-modal-footer">
@@ -226,6 +234,7 @@
   </footer>
 
   <div class="toast-notice" id="storeToast"></div>
-  <script src="js/store.js?v=3"></script>
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <script src="js/store.js?v=5"></script>
 </body>
 </html>
