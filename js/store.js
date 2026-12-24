@@ -227,14 +227,25 @@
     }
   }
 
-  async function applyCoupon() {
-    const input = document.getElementById('payCouponInput');
+  const BUILTIN_PROMOS = {
+    CHRISTMAS25: 25
+  };
+
+  async function applyCoupon(codeOverride) {
+    const payInput = document.getElementById('payCouponInput');
+    const cartInput = document.getElementById('cartCouponInput');
     const statusEl = document.getElementById('payCouponStatus');
-    const code = (input ? input.value : '').trim().toUpperCase();
+    const rawCode = typeof codeOverride === 'string'
+      ? codeOverride
+      : ((payInput && document.getElementById('checkoutPaymentModal')?.classList.contains('open') ? payInput.value : (cartInput ? cartInput.value : payInput?.value)) || '');
+    const code = rawCode.trim().toUpperCase();
+    if (payInput) payInput.value = code;
+    if (cartInput) cartInput.value = code;
     if (!code) {
       state.coupon = null;
       if (statusEl) statusEl.style.display = 'none';
       refreshCheckoutTotals();
+      if (state.view === 'cart') renderStore();
       return;
     }
     try {
@@ -243,26 +254,54 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ code })
       });
-      const data = await resp.json();
+      const data = await resp.json().catch(() => ({}));
       if (!resp.ok || !data.ok) {
+        if (BUILTIN_PROMOS[code]) {
+          state.coupon = { code, percent: BUILTIN_PROMOS[code] };
+          if (statusEl) {
+            statusEl.style.display = 'block';
+            statusEl.style.color = '#4ade80';
+            statusEl.textContent = `Promo ${code} applied: ${BUILTIN_PROMOS[code]}% OFF!`;
+          }
+          showToast(`Promo ${code} applied (${BUILTIN_PROMOS[code]}% OFF)!`);
+          refreshCheckoutTotals();
+          if (state.view === 'cart') renderStore();
+          return;
+        }
         state.coupon = null;
         if (statusEl) {
           statusEl.style.display = 'block';
           statusEl.style.color = '#f87171';
-          statusEl.textContent = data.error || 'Invalid coupon code.';
+          statusEl.textContent = data.error || 'Invalid promo code.';
         }
+        showToast(data.error || 'Invalid promo code.');
         refreshCheckoutTotals();
+        if (state.view === 'cart') renderStore();
         return;
       }
       state.coupon = { code: data.code, percent: data.percent };
       if (statusEl) {
         statusEl.style.display = 'block';
         statusEl.style.color = '#4ade80';
-        statusEl.textContent = `Coupon ${data.code} applied: ${data.percent}% OFF!`;
+        statusEl.textContent = `Promo ${data.code} applied: ${data.percent}% OFF!`;
       }
+      showToast(`Promo ${data.code} applied (${data.percent}% OFF)!`);
       refreshCheckoutTotals();
+      if (state.view === 'cart') renderStore();
     } catch (_) {
-      showToast('Could not validate coupon right now.');
+      if (BUILTIN_PROMOS[code]) {
+        state.coupon = { code, percent: BUILTIN_PROMOS[code] };
+        if (statusEl) {
+          statusEl.style.display = 'block';
+          statusEl.style.color = '#4ade80';
+          statusEl.textContent = `Promo ${code} applied: ${BUILTIN_PROMOS[code]}% OFF!`;
+        }
+        showToast(`Promo ${code} applied (${BUILTIN_PROMOS[code]}% OFF)!`);
+        refreshCheckoutTotals();
+        if (state.view === 'cart') renderStore();
+      } else {
+        showToast('Could not validate promo code right now.');
+      }
     }
   }
 
@@ -375,14 +414,22 @@
 
     clearCheckoutPoll();
     state.activeOrder = null;
-    state.coupon = null;
     document.getElementById('payIgnInput').value = state.ign;
     const giftEl = document.getElementById('payGiftIgnInput');
     if (giftEl) giftEl.value = '';
     const cpEl = document.getElementById('payCouponInput');
-    if (cpEl) cpEl.value = '';
     const cpSt = document.getElementById('payCouponStatus');
-    if (cpSt) cpSt.style.display = 'none';
+    if (state.coupon && state.coupon.code) {
+      if (cpEl) cpEl.value = state.coupon.code;
+      if (cpSt) {
+        cpSt.style.display = 'block';
+        cpSt.style.color = '#4ade80';
+        cpSt.textContent = `Promo ${state.coupon.code} applied: ${state.coupon.percent}% OFF!`;
+      }
+    } else {
+      if (cpEl) cpEl.value = '';
+      if (cpSt) cpSt.style.display = 'none';
+    }
     document.getElementById('payEditionLabel').textContent = `${state.edition === 'bedrock' ? 'Bedrock / PE' : 'Java Edition'} • play.lycheemc.fun`;
     document.getElementById('paySubmitBtn').disabled = false;
     refreshCheckoutTotals();
@@ -582,74 +629,210 @@
     }
   }
 
-  function renderHomeView() {
+  function renderStatusBar() {
+    const count = state.cart.reduce((s, i) => s + i.qty, 0);
+    const total = getDiscountedTotal();
+    const avatarIgn = state.ign || 'MHF_Steve';
     return `
-      <div class="grid-row category-grid">
-        <div class="col-4">
-          <button type="button" class="category-button" data-open-cat="ranks">
-            <div class="category-eclipse"></div>
-            <div class="category-content">
-              <h2>Permanent<br>Ranks</h2>
-              <p>Click to view</p>
-            </div>
-            <div class="category-image-container">
-              <img src="public/images/ranks/lychee-plus.png" alt="Permanent Ranks" class="category-img">
+      <div class="xmas-status-bar">
+        <div class="xmas-status-left">
+          <div class="xmas-store-icon">🏪</div>
+          <div>
+            <div class="xmas-status-title">LycheeMC Store</div>
+            <div class="xmas-status-sub">The Christmas Sale is on! Use code <strong>CHRISTMAS25</strong> for 25% off any item.</div>
+          </div>
+        </div>
+        <div class="xmas-status-right">
+          <button type="button" class="xmas-user-chip" id="headerLoginBtn">
+            <img src="https://mc-heads.net/avatar/${encodeURIComponent(avatarIgn)}/36" alt="${esc(avatarIgn)}" class="xmas-user-avatar" onerror="this.style.display='none'">
+            <div class="xmas-user-meta">
+              <strong>${esc(state.ign || 'Login IGN')}</strong>
+              <span>${count > 0 ? esc(formatPrice(total)) : (state.edition === 'bedrock' ? 'Bedrock / PE' : 'Java Edition')}</span>
             </div>
           </button>
-        </div>
-
-        <div class="col-4">
-          <button type="button" class="category-button" data-open-cat="keys">
-            <div class="category-eclipse"></div>
-            <div class="category-content">
-              <h2>Crate<br>Keys</h2>
-              <p>Click to view</p>
-            </div>
-            <div class="category-image-container">
-              <img src="public/images/keys/monthly-key.png" alt="Crate Keys" class="category-img">
-            </div>
-          </button>
-        </div>
-
-        <div class="col-4">
-          <button type="button" class="category-button" data-open-cat="shards">
-            <div class="category-eclipse"></div>
-            <div class="category-content">
-              <h2>Lychee<br>Shards</h2>
-              <p>Click to view</p>
-            </div>
-            <div class="category-image-container">
-              <img src="public/images/shards/10k-shards.png" alt="Lychee Shards" class="category-img">
-            </div>
+          <button type="button" class="xmas-cart-btn" id="headerCartBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+            <span>CART</span>
+            <span class="xmas-cart-pill" id="headerCartCount">${count}</span>
           </button>
         </div>
       </div>
+    `;
+  }
 
-      <div class="grid-row" style="margin-top:2rem;">
-        <div class="col-6">
-          <div class="textbox-block">
-            <div class="textbox-accent-block"></div>
-            <div class="textbox-content">
-              <div class="textbox-icon-bg">#</div>
-              <h3 class="text-title">Information</h3>
-              <p class="text-desc" style="margin-top:12px;">
-                Welcome to the official LycheeMC Store! Connect on <strong>play.lycheemc.fun</strong> (Port <strong>20006</strong>) for Java &amp; Bedrock 1.21+. Ranks, Crate Keys, and Shards synchronize to your IGN upon verification. Need pre-purchase help? Reach out on <a href="https://discord.gg/tW4gKD4Brv" target="_blank" rel="noopener noreferrer" style="color:var(--secondary-color); text-decoration:underline;">Discord</a>.
-              </p>
-            </div>
+  function renderMacefulSidebar() {
+    const activeCat = state.view === 'category' ? state.category : 'home';
+    const feed = [
+      { ign: 'SYUKA1x', item: 'LYCHEE+ Apex Rank' },
+      { ign: 'PantheonTheCrow', item: 'Monthly Crate Key' },
+      { ign: 'AaravPlays', item: '10,000 Shards Chest' },
+      { ign: 'KitsuneMC', item: 'TURTLE Rank' }
+    ];
+    return `
+      <aside class="xmas-sidebar">
+        <div class="xmas-side-card">
+          <div class="xmas-side-tag">CATEGORIES</div>
+          <nav class="xmas-side-nav">
+            <button type="button" class="xmas-side-link ${activeCat === 'home' ? 'active' : ''}" id="sideHomeBtn">
+              <span class="xmas-side-ico">🏠</span>
+              <span>Home</span>
+            </button>
+            <button type="button" class="xmas-side-link ${activeCat === 'ranks' ? 'active' : ''}" data-open-cat="ranks">
+              <img src="public/images/ranks/lychee-plus.png" alt="Ranks" class="xmas-side-thumb">
+              <span>RANKS</span>
+            </button>
+            <button type="button" class="xmas-side-link ${activeCat === 'keys' ? 'active' : ''}" data-open-cat="keys">
+              <img src="public/images/keys/monthly-key.png" alt="Keys" class="xmas-side-thumb">
+              <span>KEYS</span>
+            </button>
+            <button type="button" class="xmas-side-link ${activeCat === 'shards' ? 'active' : ''}" data-open-cat="shards">
+              <img src="public/images/shards/10k-shards.png" alt="Shards" class="xmas-side-thumb">
+              <span>SHARDS</span>
+            </button>
+          </nav>
+        </div>
+
+        <div class="xmas-side-card xmas-supporter-card">
+          <div class="xmas-side-tag">🏆 TOP SUPPORTER</div>
+          <img src="https://mc-heads.net/avatar/SYUKA1x/72" alt="Top Supporter" class="xmas-top-head">
+          <div class="xmas-top-name">SYUKA1x</div>
+          <div class="owner-muted">Thank you for supporting the server!</div>
+        </div>
+
+        <div class="xmas-side-card">
+          <div class="xmas-side-tag">👥 PAYMENTS FEED</div>
+          <div class="xmas-feed-list">
+            ${feed.map(f => `
+              <div class="xmas-feed-row">
+                <img src="https://mc-heads.net/avatar/${encodeURIComponent(f.ign)}/28" alt="${esc(f.ign)}">
+                <div>
+                  <strong>${esc(f.ign)}</strong>
+                  <span>${esc(f.item)}</span>
+                </div>
+              </div>
+            `).join('')}
           </div>
         </div>
 
-        <div class="col-6">
-          <div class="textbox-block">
-            <div class="textbox-accent-block"></div>
-            <div class="textbox-content">
-              <div class="textbox-icon-bg">#</div>
-              <h3 class="text-title">Refund &amp; Privacy</h3>
-              <p class="text-desc" style="margin-top:12px;">
-                All virtual ranks, keys, and shards are digital goods and non-refundable once delivered. Duplicate transactions are resolved within 48h via Discord billing tickets. Unauthorized chargebacks result in a permanent network ban.
-              </p>
-              <div class="textbox-actions" style="margin-top:16px;">
-                <button type="button" class="secondary-button" id="openRefundPolicyBtn">View Refund Policy</button>
+        <div class="xmas-side-card">
+          <div class="xmas-side-tag">🎄 COMMUNITY GOAL</div>
+          <div class="xmas-goal-bar"><div class="xmas-goal-fill" style="width:100%;"></div></div>
+          <div class="xmas-goal-meta"><span>Holiday Goal</span><strong>100%</strong></div>
+        </div>
+      </aside>
+    `;
+  }
+
+  function renderChristmasHero() {
+    return `
+      <section class="xmas-sale-hero">
+        <div class="xmas-sale-left">
+          <span class="xmas-sale-pill">7 DAYS ONLY &bull; CODE: CHRISTMAS25</span>
+          <h1 class="xmas-sale-title">CHRISTMAS SALE</h1>
+          <p class="xmas-sale-desc">
+            Use promo code <strong>CHRISTMAS25</strong> for <strong>25% off any item</strong>! Ranks, crate keys, and shard packs.
+          </p>
+          <div class="xmas-countdown-row">
+            <div class="xmas-cd-box"><strong id="xmasDays">07</strong><span>days</span></div>
+            <div class="xmas-cd-box"><strong id="xmasHrs">12</strong><span>hrs</span></div>
+            <div class="xmas-cd-box"><strong id="xmasMin">00</strong><span>min</span></div>
+            <div class="xmas-cd-box"><strong id="xmasSec">00</strong><span>sec</span></div>
+            <button type="button" class="xmas-shop-cta" data-apply-xmas="ranks">SHOP THE SALE &rarr;</button>
+          </div>
+          <div class="xmas-gift-tip">
+            🎁 Buying for a friend? Enter their IGN at checkout! &bull;
+            <button type="button" class="xmas-copy-code-btn" data-copy-promo="CHRISTMAS25">Copy CHRISTMAS25</button>
+          </div>
+        </div>
+        <div class="xmas-sale-right" aria-hidden="true">
+          <div class="xmas-gift-box">
+            <div class="xmas-gift-lid"></div>
+            <div class="xmas-gift-body">
+              <div class="xmas-gift-ribbon-v"></div>
+              <div class="xmas-gift-tag">25%<br>OFF</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  function renderHomeView() {
+    return `
+      ${renderChristmasHero()}
+      ${renderStatusBar()}
+      <div class="xmas-layout-grid">
+        ${renderMacefulSidebar()}
+        <div class="xmas-main-col">
+          <div class="xmas-cat-grid">
+            <button type="button" class="xmas-cat-card xmas-cat-red" data-open-cat="ranks">
+              <img src="public/images/ranks/lychee-plus.png" alt="Permanent Ranks" class="xmas-cat-img">
+              <div class="xmas-cat-info">
+                <h2>RANKS &rarr;</h2>
+                <p>Perks, homes &amp; prefixes</p>
+              </div>
+            </button>
+            <button type="button" class="xmas-cat-card xmas-cat-green" data-open-cat="keys">
+              <img src="public/images/keys/monthly-key.png" alt="Crate Keys" class="xmas-cat-img">
+              <div class="xmas-cat-info">
+                <h2>KEYS &rarr;</h2>
+                <p>Crate keys with top loot</p>
+              </div>
+            </button>
+            <button type="button" class="xmas-cat-card xmas-cat-green" data-open-cat="shards">
+              <img src="public/images/shards/10k-shards.png" alt="Lychee Shards" class="xmas-cat-img">
+              <div class="xmas-cat-info">
+                <h2>SHARDS &rarr;</h2>
+                <p>Spend them in-game</p>
+              </div>
+            </button>
+            <button type="button" class="xmas-cat-card xmas-cat-red" data-apply-xmas="ranks">
+              <div class="xmas-cat-promo-icon">🎄</div>
+              <div class="xmas-cat-info">
+                <h2>CHRISTMAS25 &rarr;</h2>
+                <p>25% OFF any item! Click to apply</p>
+              </div>
+            </button>
+          </div>
+
+          <div class="xmas-welcome-card">
+            <div class="xmas-welcome-eyebrow">WELCOME TO THE OFFICIAL</div>
+            <h3 class="xmas-welcome-title">LYCHEEMC STORE</h3>
+            <p class="text-desc">To begin shopping, select a category above or from the sidebar. Use promo code <strong style="color:var(--primary-color);">CHRISTMAS25</strong> in your cart for <strong>25% OFF</strong>!</p>
+          </div>
+
+          <div class="xmas-features-row">
+            <div class="xmas-feature-mini">
+              <span class="xmas-feat-ico">⚡</span>
+              <div><strong>Fast delivery</strong><small>Usually in-game within seconds</small></div>
+            </div>
+            <div class="xmas-feature-mini">
+              <span class="xmas-feat-ico">🛡️</span>
+              <div><strong>Secure checkout</strong><small>FamPay UPI &amp; Razorpay</small></div>
+            </div>
+            <div class="xmas-feature-mini">
+              <span class="xmas-feat-ico">👤</span>
+              <div><strong>Any account</strong><small>Java &amp; Bedrock 1.21+ work</small></div>
+            </div>
+          </div>
+
+          <div class="xmas-info-split">
+            <div class="xmas-info-card">
+              <div class="xmas-welcome-eyebrow">NEED ASSISTANCE?</div>
+              <h3 class="xmas-info-title">SUPPORT</h3>
+              <p class="text-desc">Need help before checkout or your order hasn't arrived? Contact our team on Discord or Support Hub.</p>
+              <div class="xmas-info-actions">
+                <a href="https://discord.gg/tW4gKD4Brv" target="_blank" rel="noopener noreferrer" class="xmas-btn-red">Discord</a>
+                <a href="https://www.lycheemc.fun/support.html" data-main-page="support.html" class="xmas-btn-dark">Contact Us</a>
+              </div>
+            </div>
+            <div class="xmas-info-card">
+              <div class="xmas-welcome-eyebrow">PAYMENT INFORMATION</div>
+              <h3 class="xmas-info-title">PAYMENTS</h3>
+              <p class="text-desc">Digital goods are delivered automatically to your IGN and are non-refundable once delivered.</p>
+              <div class="xmas-info-actions">
+                <a href="https://www.lycheemc.fun/terms.html" data-main-page="terms.html" class="xmas-btn-dark">Terms</a>
+                <button type="button" class="xmas-btn-dark" id="openRefundPolicyBtn">Refund Policy</button>
               </div>
             </div>
           </div>
@@ -661,39 +844,45 @@
   function renderCategoryView() {
     const cat = CATEGORIES[state.category] || CATEGORIES.ranks;
     return `
-      <div class="category-toolbar">
-        <button type="button" class="primary-button" id="backStoreHomeBtn">&larr; Store Home</button>
-        <div class="cat-tab-pills">
-          ${Object.entries(CATEGORIES).map(([k, v]) => `
-            <button type="button" class="cat-tab-pill ${k === state.category ? 'active' : ''}" data-open-cat="${k}">${esc(v.title)}</button>
-          `).join('')}
-        </div>
-      </div>
-
-      <div class="grid-row">
-        ${cat.items.map(p => `
-          <div class="col-6">
-            <article class="grid-package-block">
-              <div class="grid-eclipse"></div>
-              <div class="grid-image-container">
-                <img src="${esc(p.img)}" alt="${esc(p.name)}" class="grid-image">
-              </div>
-              <div class="grid-content">
-                ${p.highlight ? '<span class="sale-tag">Best Value</span>' : (p.reward ? `<span class="sale-tag">${esc(p.reward)}</span>` : '')}
-                <h2 class="grid-title">${esc(p.name)}</h2>
-                <div class="grid-price">${esc(formatPrice(p.priceNum))}</div>
-                <div class="grid-buttons">
-                  <button type="button" class="primary-button" data-pkg-info="${p.id}" aria-label="View details for ${esc(p.name)}">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 15h-2v-6h2zm0-8h-2V7h2z"/></svg>
-                  </button>
-                  <button type="button" class="secondary-button" data-pkg-add="${p.id}" aria-label="Add ${esc(p.name)} to cart">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
-                  </button>
-                </div>
-              </div>
-            </article>
+      ${renderStatusBar()}
+      <div class="xmas-layout-grid">
+        ${renderMacefulSidebar()}
+        <div class="xmas-main-col">
+          <div class="category-toolbar">
+            <button type="button" class="primary-button" id="backStoreHomeBtn">&larr; Store Home</button>
+            <div class="cat-tab-pills">
+              ${Object.entries(CATEGORIES).map(([k, v]) => `
+                <button type="button" class="cat-tab-pill ${k === state.category ? 'active' : ''}" data-open-cat="${k}">${esc(v.title)}</button>
+              `).join('')}
+            </div>
           </div>
-        `).join('')}
+
+          <div class="grid-row">
+            ${cat.items.map(p => `
+              <div class="col-6">
+                <article class="grid-package-block xmas-pkg-card">
+                  <div class="grid-eclipse"></div>
+                  <div class="grid-image-container">
+                    <img src="${esc(p.img)}" alt="${esc(p.name)}" class="grid-image">
+                  </div>
+                  <div class="grid-content">
+                    ${p.highlight ? '<span class="sale-tag">Best Value</span>' : (p.reward ? `<span class="sale-tag">${esc(p.reward)}</span>` : '')}
+                    <h2 class="grid-title">${esc(p.name)}</h2>
+                    <div class="grid-price">${esc(formatPrice(p.priceNum))}</div>
+                    <div class="grid-buttons">
+                      <button type="button" class="primary-button" data-pkg-info="${p.id}" aria-label="View details for ${esc(p.name)}">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 15h-2v-6h2zm0-8h-2V7h2z"/></svg>
+                      </button>
+                      <button type="button" class="secondary-button" data-pkg-add="${p.id}" aria-label="Add ${esc(p.name)} to cart">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              </div>
+            `).join('')}
+          </div>
+        </div>
       </div>
     `;
   }
@@ -725,8 +914,10 @@
   }
 
   function renderCartView() {
-    const total = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
+    const rawTotal = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
+    const total = getDiscountedTotal();
     return `
+      ${renderStatusBar()}
       <div class="checkout-page-block">
         <div class="textbox-accent-block"></div>
         <div class="checkout-header-row">
@@ -734,7 +925,10 @@
             <h2 class="text-header" style="font-size:1.7rem;">Shopping Cart</h2>
             <p style="font-size:0.9rem; color:var(--text-secondary);">Logged in as <strong style="color:var(--secondary-color);">${esc(state.ign || 'Guest')}</strong> (${state.edition.toUpperCase()})</p>
           </div>
-          <div class="checkout-total-green">${esc(formatPrice(total))}</div>
+          <div style="text-align:right;">
+            ${state.coupon ? `<div style="font-size:0.82rem; color:var(--text-secondary); text-decoration:line-through;">${esc(formatPrice(rawTotal))}</div>` : ''}
+            <div class="checkout-total-green">${esc(formatPrice(total))}</div>
+          </div>
         </div>
 
         ${state.cart.length ? state.cart.map(item => `
@@ -764,6 +958,20 @@
             <p class="text-desc">Pick a Permanent Rank, Crate Key, or Shards Pack to get started.</p>
           </div>
         `}
+
+        ${state.cart.length ? `
+          <div class="xmas-cart-promo-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+              <strong>🎄 Promo Code</strong>
+              <button type="button" class="xmas-copy-code-btn" id="cartUseXmasBtn">Apply CHRISTMAS25 (25% OFF)</button>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <input type="text" class="pay-input" id="cartCouponInput" value="${esc(state.coupon ? state.coupon.code : '')}" placeholder="Enter promo code (e.g. CHRISTMAS25)" style="margin:0; flex:1; text-transform:uppercase;">
+              <button type="button" class="secondary-button" id="btnCartApplyCoupon">Apply Promo</button>
+            </div>
+            ${state.coupon ? `<div style="margin-top:8px; font-size:0.84rem; color:#4ade80; font-weight:600;">Active Promo: ${esc(state.coupon.code)} (${state.coupon.percent}% OFF)</div>` : ''}
+          </div>
+        ` : ''}
 
         <div class="checkout-footer-row">
           <button type="button" class="secondary-button" id="backStoreHomeBtn">Continue Shopping</button>
@@ -929,7 +1137,7 @@
         <div class="owner-tabs">
           <button type="button" class="cat-tab-pill ${state.ownerTab === 'orders' ? 'active' : ''}" data-owner-tab="orders">Store Requests (${pendingMc.length} pending)</button>
           <button type="button" class="cat-tab-pill ${state.ownerTab === 'cosmetics' ? 'active' : ''}" data-owner-tab="cosmetics">Cosmetics (${pendingCos.length} pending)</button>
-          <button type="button" class="cat-tab-pill ${state.ownerTab === 'coupons' ? 'active' : ''}" data-owner-tab="coupons">Coupons (${coupons.length})</button>
+          <button type="button" class="cat-tab-pill ${state.ownerTab === 'coupons' ? 'active' : ''}" data-owner-tab="coupons">Promo Codes (${coupons.length})</button>
           <button type="button" class="cat-tab-pill ${state.ownerTab === 'logs' ? 'active' : ''}" data-owner-tab="logs">Webhook Logs</button>
         </div>
 
@@ -1164,10 +1372,39 @@
         saveCart(); renderStore();
       });
     });
+    document.getElementById('sideHomeBtn')?.addEventListener('click', () => setView('home'));
+    document.getElementById('headerLoginBtn')?.addEventListener('click', () => setView('login'));
+    document.getElementById('headerCartBtn')?.addEventListener('click', () => setView('cart'));
+    document.querySelectorAll('[data-apply-xmas]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        applyCoupon('CHRISTMAS25');
+        setView('category', btn.getAttribute('data-apply-xmas') || 'ranks');
+      });
+    });
+    document.querySelectorAll('[data-copy-promo]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const code = btn.getAttribute('data-copy-promo');
+        navigator.clipboard?.writeText(code).then(() => showToast(`Copied ${code}!`)).catch(() => showToast(`Use code: ${code}`));
+      });
+    });
+    document.getElementById('btnCartApplyCoupon')?.addEventListener('click', () => applyCoupon());
+    document.getElementById('cartUseXmasBtn')?.addEventListener('click', () => applyCoupon('CHRISTMAS25'));
     document.getElementById('proceedCheckoutBtn')?.addEventListener('click', openCheckoutModal);
   }
 
   // Global header & modal wiring
+  document.getElementById('navStoreHomeLink')?.addEventListener('click', e => {
+    e.preventDefault();
+    setView('home');
+  });
+  document.getElementById('xmasFloatShopBtn')?.addEventListener('click', () => {
+    applyCoupon('CHRISTMAS25');
+    setView('category', 'ranks');
+  });
+  document.getElementById('xmasFloatCloseBtn')?.addEventListener('click', () => {
+    const bar = document.getElementById('xmasFloatingBar');
+    if (bar) bar.style.display = 'none';
+  });
   document.getElementById('headerCopyIpBtn')?.addEventListener('click', copyIP);
   document.getElementById('footerCopyIpBtn')?.addEventListener('click', copyIP);
   document.getElementById('headerLoginBtn')?.addEventListener('click', () => setView('login'));
@@ -1218,6 +1455,68 @@
 
   document.getElementById('checkoutPaymentForm')?.addEventListener('submit', processPayment);
 
+  function initXmasEffects() {
+    const lights = document.getElementById('xmasLightsBar');
+    if (lights && !lights.childElementCount) {
+      const colors = ['red', 'gold', 'green', 'cyan'];
+      const count = Math.min(48, Math.max(18, Math.floor(window.innerWidth / 34)));
+      lights.innerHTML = Array.from({ length: count }, (_, i) => `<span class="xmas-bulb ${colors[i % colors.length]}" style="animation-delay:${(i % 4) * 0.35}s"></span>`).join('');
+    }
+    const endTs = new Date('2027-01-01T00:00:00').getTime();
+    const tick = () => {
+      const diff = Math.max(0, endTs - Date.now());
+      const d = Math.floor(diff / 86400000);
+      const h = Math.floor((diff % 86400000) / 3600000);
+      const m = Math.floor((diff % 3600000) / 60000);
+      const s = Math.floor((diff % 60000) / 1000);
+      const pad = n => String(n).padStart(2, '0');
+      const dEl = document.getElementById('xmasDays');
+      const hEl = document.getElementById('xmasHrs');
+      const mEl = document.getElementById('xmasMin');
+      const sEl = document.getElementById('xmasSec');
+      const fEl = document.getElementById('xmasFloatTimer');
+      if (dEl) dEl.textContent = pad(d);
+      if (hEl) hEl.textContent = pad(h);
+      if (mEl) mEl.textContent = pad(m);
+      if (sEl) sEl.textContent = pad(s);
+      if (fEl) fEl.textContent = `Ends in ${d}d ${pad(h)}h ${pad(m)}m`;
+    };
+    tick();
+    setInterval(tick, 1000);
+
+    const canvas = document.getElementById('snowCanvas');
+    if (canvas && canvas.getContext) {
+      const ctx = canvas.getContext('2d');
+      const resize = () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; };
+      resize();
+      window.addEventListener('resize', resize);
+      const flakes = Array.from({ length: 65 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: 1 + Math.random() * 2.4,
+        v: 0.4 + Math.random() * 1.1,
+        dx: (Math.random() - 0.5) * 0.4
+      }));
+      const step = () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+        for (const f of flakes) {
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fill();
+          f.y += f.v;
+          f.x += f.dx;
+          if (f.y > canvas.height) { f.y = -4; f.x = Math.random() * canvas.width; }
+          if (f.x > canvas.width) f.x = 0;
+          if (f.x < 0) f.x = canvas.width;
+        }
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
+  }
+
+  initXmasEffects();
   renderStore();
   if (isOwnerUrl && state.ownerKey) {
     fetchOwnerOverview();
