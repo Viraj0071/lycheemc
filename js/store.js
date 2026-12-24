@@ -1594,7 +1594,107 @@
     }
   }
 
+  function initStoreAiAssistant() {
+    if (document.getElementById('lycheeAiRoot')) return;
+    const root = document.createElement('div');
+    root.id = 'lycheeAiRoot';
+    root.className = 'lychee-ai-root';
+    root.innerHTML = `
+      <div class="lychee-ai-panel" id="lycheeAiPanel" aria-hidden="true">
+        <div class="lychee-ai-head">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span class="lychee-ai-avatar">🎄</span>
+            <div>
+              <div style="font-weight:900; font-size:14px;">LycheeAI Store Helper</div>
+              <div style="font-size:11px; opacity:.85;">Ask about ranks, promo codes &amp; payments</div>
+            </div>
+          </div>
+          <button type="button" class="lychee-ai-close" id="lycheeAiClose" aria-label="Close AI Assistant">&times;</button>
+        </div>
+        <div class="lychee-ai-msgs" id="lycheeAiMsgs">
+          <div class="lychee-ai-msg bot">
+            Hey! 👋 Need help picking a rank, applying <strong>CHRISTMAS25</strong> (25% OFF), or paying via UPI / Card? Ask me!
+          </div>
+        </div>
+        <div class="lychee-ai-chips">
+          <button type="button" class="lychee-ai-chip" data-ai-q="How do I use CHRISTMAS25?">Promo code</button>
+          <button type="button" class="lychee-ai-chip" data-ai-q="What ranks are available?">Ranks &amp; Prices</button>
+          <button type="button" class="lychee-ai-chip" data-ai-q="How can I pay?">Card / UPI</button>
+          <button type="button" class="lychee-ai-chip" data-ai-q="How do I join?">Server IP &amp; Port</button>
+        </div>
+        <form class="lychee-ai-form" id="lycheeAiForm">
+          <input type="text" id="lycheeAiInput" placeholder="Ask LycheeAI..." autocomplete="off" required>
+          <button type="submit">Send</button>
+        </form>
+      </div>
+      <button type="button" class="lychee-ai-fab" id="lycheeAiFab" aria-label="Open LycheeAI Assistant">
+        <span>🤖</span>
+        <span>Ask LycheeAI</span>
+      </button>
+    `;
+    document.body.appendChild(root);
+
+    const panel = document.getElementById('lycheeAiPanel');
+    const msgs = document.getElementById('lycheeAiMsgs');
+    const input = document.getElementById('lycheeAiInput');
+    const toggle = (open) => {
+      const next = typeof open === 'boolean' ? open : !panel.classList.contains('open');
+      panel.classList.toggle('open', next);
+      panel.setAttribute('aria-hidden', next ? 'false' : 'true');
+      if (next) setTimeout(() => input && input.focus(), 60);
+    };
+
+    const replyFor = (q) => {
+      const t = q.toLowerCase();
+      if (/promo|discount|coupon|christmas|code|25/.test(t)) {
+        return `🎄 Enter <strong>CHRISTMAS25</strong> in your Cart or Checkout for <strong>25% OFF</strong> any rank, key, or shard pack!`;
+      }
+      if (/rank|premium|ocean|coconut|turtle|lychee\+|price/.test(t)) {
+        return `Permanent Ranks: <strong>PREMIUM (₹49)</strong>, <strong>OCEAN (₹99)</strong>, <strong>COCONUT (₹149)</strong>, <strong>TURTLE (₹199)</strong>, and <strong>LYCHEE+ Apex (₹249)</strong> (25% off with CHRISTMAS25!).`;
+      }
+      if (/card|upi|fampay|razorpay|pay|utr/.test(t)) {
+        return `You can pay via <strong>UPI / FamPay QR</strong> or <strong>Credit / Debit Card</strong> right in Checkout! Rewards deliver automatically to your IGN on <strong>play.lycheemc.fun</strong>.`;
+      }
+      if (/ip|join|connect|port|bedrock|java/.test(t)) {
+        return `Connect on <strong>play.lycheemc.fun</strong> (Port <strong>19132</strong>) on Java or Bedrock <strong>1.21+</strong>!`;
+      }
+      if (/gift|friend/.test(t)) {
+        return `🎁 To gift an item, enter your friend's IGN in the <strong>Gift to Friend</strong> field at Checkout!`;
+      }
+      if (/support|help|refund|discord|deliver/.test(t)) {
+        return `Orders deliver within seconds of payment verification. Need help? Open a ticket on <a href="https://discord.gg/tW4gKD4Brv" target="_blank" rel="noopener">Discord</a>!`;
+      }
+      return `I can help with <strong>CHRISTMAS25 (25% off)</strong>, <strong>Ranks/Keys/Shards</strong>, <strong>Card &amp; UPI payments</strong>, <strong>Gifting</strong>, or <strong>Server IP (play.lycheemc.fun:19132)</strong>!`;
+    };
+
+    const sendQ = (text) => {
+      const q = String(text || '').trim();
+      if (!q) return;
+      const uDiv = document.createElement('div');
+      uDiv.className = 'lychee-ai-msg user';
+      uDiv.textContent = q;
+      msgs.appendChild(uDiv);
+      const bDiv = document.createElement('div');
+      bDiv.className = 'lychee-ai-msg bot';
+      bDiv.innerHTML = replyFor(q);
+      msgs.appendChild(bDiv);
+      msgs.scrollTop = msgs.scrollHeight;
+    };
+
+    document.getElementById('lycheeAiFab')?.addEventListener('click', () => toggle());
+    document.getElementById('lycheeAiClose')?.addEventListener('click', () => toggle(false));
+    root.querySelectorAll('[data-ai-q]').forEach(btn => {
+      btn.addEventListener('click', () => sendQ(btn.getAttribute('data-ai-q')));
+    });
+    document.getElementById('lycheeAiForm')?.addEventListener('submit', e => {
+      e.preventDefault();
+      sendQ(input.value);
+      input.value = '';
+    });
+  }
+
   initXmasEffects();
+  initStoreAiAssistant();
   renderStore();
   if (isOwnerUrl && state.ownerKey) {
     fetchOwnerOverview();
