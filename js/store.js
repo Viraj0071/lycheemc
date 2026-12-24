@@ -702,15 +702,15 @@
               <span>Home</span>
             </button>
             <button type="button" class="xmas-side-link ${activeCat === 'ranks' ? 'active' : ''}" data-open-cat="ranks">
-              <img src="public/images/ranks/lychee-plus.png" alt="Ranks" class="xmas-side-thumb">
+              <img src="public/images/categories/ranks.png" alt="Ranks" class="xmas-side-thumb" style="image-rendering:pixelated;">
               <span>RANKS</span>
             </button>
             <button type="button" class="xmas-side-link ${activeCat === 'keys' ? 'active' : ''}" data-open-cat="keys">
-              <img src="public/images/keys/monthly-key.png" alt="Keys" class="xmas-side-thumb">
+              <img src="public/images/categories/keys.png" alt="Keys" class="xmas-side-thumb" style="image-rendering:pixelated;">
               <span>KEYS</span>
             </button>
             <button type="button" class="xmas-side-link ${activeCat === 'shards' ? 'active' : ''}" data-open-cat="shards">
-              <img src="public/images/shards/10k-shards.png" alt="Shards" class="xmas-side-thumb">
+              <img src="public/images/categories/shards.png" alt="Shards" class="xmas-side-thumb" style="image-rendering:pixelated;">
               <span>SHARDS</span>
             </button>
           </nav>
@@ -792,7 +792,7 @@
             <button type="button" class="xmas-cat-card xmas-cat-red" data-open-cat="ranks">
               <span class="xmas-cat-snow" aria-hidden="true"></span>
               <span class="xmas-cat-ribbon" aria-hidden="true"></span>
-              <img src="public/images/ranks/lychee-plus.png" alt="Permanent Ranks" class="xmas-cat-img">
+              <img src="public/images/categories/ranks.png" alt="Permanent Ranks" class="xmas-cat-img">
               <div class="xmas-cat-info">
                 <h2>RANKS &#9654;</h2>
                 <p>Perks, homes &amp; prefixes</p>
@@ -801,7 +801,7 @@
             <button type="button" class="xmas-cat-card xmas-cat-green" data-open-cat="keys">
               <span class="xmas-cat-snow" aria-hidden="true"></span>
               <span class="xmas-cat-ribbon" aria-hidden="true"></span>
-              <img src="public/images/keys/monthly-key.png" alt="Crate Keys" class="xmas-cat-img">
+              <img src="public/images/categories/keys.png" alt="Crate Keys" class="xmas-cat-img">
               <div class="xmas-cat-info">
                 <h2>KEYS &#9654;</h2>
                 <p>Crate keys with top loot</p>
@@ -810,7 +810,7 @@
             <button type="button" class="xmas-cat-card xmas-cat-green" data-open-cat="shards">
               <span class="xmas-cat-snow" aria-hidden="true"></span>
               <span class="xmas-cat-ribbon" aria-hidden="true"></span>
-              <img src="public/images/shards/10k-shards.png" alt="Lychee Shards" class="xmas-cat-img">
+              <img src="public/images/categories/shards.png" alt="Lychee Shards" class="xmas-cat-img">
               <div class="xmas-cat-info">
                 <h2>SHARDS &#9654;</h2>
                 <p>Spend them in-game</p>
@@ -819,7 +819,7 @@
             <button type="button" class="xmas-cat-card xmas-cat-red" data-apply-xmas="ranks">
               <span class="xmas-cat-snow" aria-hidden="true"></span>
               <span class="xmas-cat-ribbon" aria-hidden="true"></span>
-              <div class="xmas-cat-promo-icon">🎄</div>
+              <img src="public/images/categories/promo.png" alt="CHRISTMAS25" class="xmas-cat-img">
               <div class="xmas-cat-info">
                 <h2>CHRISTMAS25 &#9654;</h2>
                 <p>25% OFF any item! Click to apply</p>
