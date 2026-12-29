@@ -1,12 +1,12 @@
 /* ============================================================================
-   LYCHEEMC STORE ENGINE (OHOSMP STORE REDESIGN • EXACT LYCHEEMC CATALOG)
-   Preserves all LycheeMC ranks, keys, shards, prices, perks, currencies & UPI/UTR
+   GLOWCRYSTAL STORE ENGINE (OHOSMP STORE REDESIGN • EXACT GLOWCRYSTAL CATALOG)
+   Preserves all GlowCrystal ranks, keys, shards, prices, perks, currencies & UPI/UTR
    ============================================================================ */
 (function () {
-  const STORE_API_BASE = 'https://cosmetics.lycheemc.fun';
+  const STORE_API_BASE = 'https://cosmetics.glowcrystal.fun';
   const DISCORD_WEBHOOK_URL = '';
-  // Hosted separately on store.lycheemc.fun -> links back to www.lycheemc.fun
-  const MAIN_SITE_URL = 'https://www.lycheemc.fun';
+  // Hosted separately on store.glowcrystal.fun -> links back to www.glowcrystal.fun
+  const MAIN_SITE_URL = 'https://www.glowcrystal.fun';
 
   if (MAIN_SITE_URL) {
     const base = MAIN_SITE_URL.replace(/\/+$/, '');
@@ -24,7 +24,7 @@
     CAD: { code: 'CAD', symbol: 'C$', rate: 0.016, flag: '🇨🇦', name: 'Canadian Dollar' }
   };
 
-  // EXACT PRESERVED LYCHEEMC PRODUCT CATALOG
+  // EXACT PRESERVED GLOWCRYSTAL PRODUCT CATALOG
   const RANKS = [
     {
       id: 'rank-premium',
@@ -63,14 +63,14 @@
       perks: ['10 Set Homes', '/near radar command', 'Emerald Turtle Chat Glow', 'Turtle God Kit + 1x Arcane Key', 'Death Chest Protection']
     },
     {
-      id: 'rank-lychee-plus',
-      name: 'LYCHEE+ Apex Rank',
+      id: 'rank-glowcrystal-plus',
+      name: 'GLOWCRYSTAL+ Apex Rank',
       priceNum: 249,
       category: 'ranks',
       img: 'public/images/ranks/lychee-plus.png',
       highlight: true,
       desc: 'The ultimate royal apex rank. Flight in claims, full Prot IV Netherite kit, and Monthly key.',
-      perks: ['15 Set Homes', '/fly command inside claims', 'Crimson & Gold Royal Glow', 'Lychee+ God Kit + 1x Monthly Key', 'Full Keep Inventory perk']
+      perks: ['15 Set Homes', '/fly command inside claims', 'Crimson & Gold Royal Glow', 'GlowCrystal+ God Kit + 1x Monthly Key', 'Full Keep Inventory perk']
     }
   ];
 
@@ -117,7 +117,7 @@
       img: 'public/images/shards/1k-shards.png',
       reward: '+50 Bonus Shards',
       desc: 'Starter gemstone bundle for auction purchases, trade market deals, and claim expansion.',
-      perks: ['1,000 Lychee Shards', '+50 Free Bonus Shards', 'Trade Market Currency', 'Direct In-Game Credit']
+      perks: ['1,000 GlowCrystal Shards', '+50 Free Bonus Shards', 'Trade Market Currency', 'Direct In-Game Credit']
     },
     {
       id: 'shards-3k',
@@ -127,7 +127,7 @@
       img: 'public/images/shards/3k-shards.png',
       reward: '+200 Bonus Shards',
       desc: 'Popular gemstone bundle for buying rare player market goods and unlocking upgrades.',
-      perks: ['3,000 Lychee Shards', '+200 Free Bonus Shards', 'Auction House Ready', 'Direct In-Game Credit']
+      perks: ['3,000 GlowCrystal Shards', '+200 Free Bonus Shards', 'Auction House Ready', 'Direct In-Game Credit']
     },
     {
       id: 'shards-5k',
@@ -137,7 +137,7 @@
       img: 'public/images/shards/5k-shards.png',
       reward: '+500 Bonus Shards',
       desc: 'Generous treasure pack for serious builders and faction leaders wanting quick progression.',
-      perks: ['5,000 Lychee Shards', '+500 Free Bonus Shards', 'Economy Booster', 'Direct In-Game Credit']
+      perks: ['5,000 GlowCrystal Shards', '+500 Free Bonus Shards', 'Economy Booster', 'Direct In-Game Credit']
     },
     {
       id: 'shards-10k',
@@ -148,7 +148,7 @@
       highlight: true,
       reward: '+1,500 Bonus Shards',
       desc: 'The ultimate royal vault of gemstones with maximum value and complimentary bonus shards.',
-      perks: ['10,000 Lychee Shards', '+1,500 Free Bonus Shards', 'Maximum Value Vault', 'Direct In-Game Credit']
+      perks: ['10,000 GlowCrystal Shards', '+1,500 Free Bonus Shards', 'Maximum Value Vault', 'Direct In-Game Credit']
     }
   ];
 
@@ -157,7 +157,7 @@
   const CATEGORIES = {
     ranks: { title: 'Permanent Ranks', items: RANKS },
     keys: { title: 'Crate Keys', items: KEYS },
-    shards: { title: 'Lychee Shards', items: SHARDS }
+    shards: { title: 'GlowCrystal Shards', items: SHARDS }
   };
 
   const isOwnerUrl = new URLSearchParams(window.location.search).has('owner');
@@ -165,12 +165,12 @@
   const state = {
     view: isOwnerUrl ? 'owner' : 'home', // 'home' | 'category' | 'login' | 'cart' | 'owner'
     category: 'ranks',
-    currency: localStorage.getItem('lycheemc_currency') || 'INR',
-    ign: localStorage.getItem('lycheemc_ign') || '',
-    edition: localStorage.getItem('lycheemc_edition') || 'java',
+    currency: localStorage.getItem('glowcrystal_currency') || 'INR',
+    ign: localStorage.getItem('glowcrystal_ign') || '',
+    edition: localStorage.getItem('glowcrystal_edition') || 'java',
     payMethod: 'upi',
     cart: (() => {
-      try { return JSON.parse(localStorage.getItem('lycheemc_cart') || '[]'); } catch (_) { return []; }
+      try { return JSON.parse(localStorage.getItem('glowcrystal_cart') || '[]'); } catch (_) { return []; }
     })(),
     modalProductId: null,
     activeOrder: null,
@@ -178,7 +178,7 @@
     coupon: null,
     razorpayEnabled: false,
     pollTimer: null,
-    ownerKey: sessionStorage.getItem('lychee_owner_key') || '',
+    ownerKey: sessionStorage.getItem('glowcrystal_owner_key') || '',
     ownerData: null,
     ownerError: '',
     ownerLoading: false,
@@ -345,19 +345,19 @@
   }
 
   function copyIP() {
-    const ip = 'play.lycheemc.fun';
+    const ip = 'play.glowcrystal.fun';
     if (navigator.clipboard?.writeText) {
       navigator.clipboard.writeText(ip).then(
-        () => showToast('Copied IP: play.lycheemc.fun (Port 19132)'),
-        () => showToast('Server IP: play.lycheemc.fun • Port 19132')
+        () => showToast('Copied IP: play.glowcrystal.fun (Port 19132)'),
+        () => showToast('Server IP: play.glowcrystal.fun • Port 19132')
       );
     } else {
-      showToast('Server IP: play.lycheemc.fun • Port 19132');
+      showToast('Server IP: play.glowcrystal.fun • Port 19132');
     }
   }
 
   function saveCart() {
-    try { localStorage.setItem('lycheemc_cart', JSON.stringify(state.cart)); } catch (_) {}
+    try { localStorage.setItem('glowcrystal_cart', JSON.stringify(state.cart)); } catch (_) {}
   }
 
   function updateHeader() {
@@ -449,7 +449,7 @@
       if (cpEl) cpEl.value = '';
       if (cpSt) cpSt.style.display = 'none';
     }
-    document.getElementById('payEditionLabel').textContent = `${state.edition === 'bedrock' ? 'Bedrock / PE' : 'Java Edition'} • play.lycheemc.fun`;
+    document.getElementById('payEditionLabel').textContent = `${state.edition === 'bedrock' ? 'Bedrock / PE' : 'Java Edition'} • play.glowcrystal.fun`;
     document.getElementById('paySubmitBtn').disabled = false;
     refreshCheckoutTotals();
     document.getElementById('payUpiUtr').value = '';
@@ -483,7 +483,7 @@
 
     state.ign = ign;
     state.activeGmail = gmail;
-    localStorage.setItem('lycheemc_ign', ign);
+    localStorage.setItem('glowcrystal_ign', ign);
     updateHeader();
 
     const btn = document.getElementById('paySubmitBtn');
@@ -522,7 +522,7 @@
           key: data.razorpay.keyId,
           amount: data.razorpay.amountPaise,
           currency: 'INR',
-          name: 'LycheeMC Store',
+          name: 'GlowCrystal Store',
           description: `Order ${data.order.orderId} for ${data.order.ign}`,
           order_id: data.razorpay.orderId,
           prefill: { email: gmail },
@@ -637,7 +637,7 @@
         statusBox.textContent = `Verified & Delivered in-game to ${order.ign}!`;
         document.getElementById('checkoutPaymentModal').classList.remove('open');
         document.getElementById('successModalTitle').textContent = 'Delivered In-Game!';
-        document.getElementById('successModalSub').innerHTML = `Your rewards have been delivered to <strong>${esc(order.ign)}</strong> on <strong>play.lycheemc.fun</strong>!`;
+        document.getElementById('successModalSub').innerHTML = `Your rewards have been delivered to <strong>${esc(order.ign)}</strong> on <strong>play.glowcrystal.fun</strong>!`;
         document.getElementById('successIgn').textContent = order.ign;
         document.getElementById('successGmail').textContent = state.activeGmail || '-';
         document.getElementById('successMethod').textContent = order.orderId;
@@ -648,7 +648,7 @@
         statusBox.style.color = '#fb923c';
         statusBox.textContent = `Payment Verified! Delivery note: ${order.deliveryNote || 'Retrying shortly...'}`;
       } else {
-        statusBox.textContent = `Payment Verified (${order.verifiedBy})! ${order.deliveryNote || `Delivering to ${order.ign} on play.lycheemc.fun...`}`;
+        statusBox.textContent = `Payment Verified (${order.verifiedBy})! ${order.deliveryNote || `Delivering to ${order.ign} on play.glowcrystal.fun...`}`;
       }
     }
   }
@@ -662,7 +662,7 @@
         <div class="xmas-status-left">
           <div class="xmas-store-icon">🏪</div>
           <div>
-            <div class="xmas-status-title">LycheeMC Store</div>
+            <div class="xmas-status-title">GlowCrystal Store</div>
             <div class="xmas-status-sub">The Christmas Sale is on! Use code <strong>CHRISTMAS25</strong> for 25% off any item.</div>
           </div>
         </div>
@@ -687,7 +687,7 @@
   function renderMacefulSidebar() {
     const activeCat = state.view === 'category' ? state.category : 'home';
     const feed = [
-      { ign: 'SYUKA1x', item: 'LYCHEE+ Apex Rank' },
+      { ign: 'SYUKA1x', item: 'GLOWCRYSTAL+ Apex Rank' },
       { ign: 'PantheonTheCrow', item: 'Monthly Crate Key' },
       { ign: 'AaravPlays', item: '10,000 Shards Chest' },
       { ign: 'KitsuneMC', item: 'TURTLE Rank' }
@@ -810,7 +810,7 @@
             <button type="button" class="xmas-cat-card xmas-cat-green" data-open-cat="shards">
               <span class="xmas-cat-snow" aria-hidden="true"></span>
               <span class="xmas-cat-ribbon" aria-hidden="true"></span>
-              <img src="public/images/categories/shards.png" alt="Lychee Shards" class="xmas-cat-img">
+              <img src="public/images/categories/shards.png" alt="GlowCrystal Shards" class="xmas-cat-img">
               <div class="xmas-cat-info">
                 <h2>SHARDS &#9654;</h2>
                 <p>Spend them in-game</p>
@@ -829,7 +829,7 @@
 
           <div class="xmas-welcome-card">
             <div class="xmas-welcome-eyebrow">WELCOME TO THE OFFICIAL</div>
-            <h3 class="xmas-welcome-title">LYCHEEMC STORE</h3>
+            <h3 class="xmas-welcome-title">GLOWCRYSTAL STORE</h3>
             <p class="text-desc">To begin shopping, select a category above or from the sidebar. Use promo code <strong style="color:var(--primary-color);">CHRISTMAS25</strong> in your cart for <strong>25% OFF</strong>!</p>
           </div>
 
@@ -855,7 +855,7 @@
               <p class="text-desc">Need help before checkout or your order hasn't arrived? Contact our team on Discord or Support Hub.</p>
               <div class="xmas-info-actions">
                 <a href="https://discord.gg/tW4gKD4Brv" target="_blank" rel="noopener noreferrer" class="xmas-btn-red">Discord</a>
-                <a href="https://www.lycheemc.fun/support" data-main-page="support" class="xmas-btn-dark">Contact Us</a>
+                <a href="https://www.glowcrystal.fun/support" data-main-page="support" class="xmas-btn-dark">Contact Us</a>
               </div>
             </div>
             <div class="xmas-info-card">
@@ -863,7 +863,7 @@
               <h3 class="xmas-info-title">PAYMENTS</h3>
               <p class="text-desc">Digital goods are delivered automatically to your IGN and are non-refundable once delivered.</p>
               <div class="xmas-info-actions">
-                <a href="https://www.lycheemc.fun/terms" data-main-page="terms" class="xmas-btn-dark">Terms</a>
+                <a href="https://www.glowcrystal.fun/terms" data-main-page="terms" class="xmas-btn-dark">Terms</a>
                 <button type="button" class="xmas-btn-dark" id="openRefundPolicyBtn">Refund Policy</button>
               </div>
             </div>
@@ -926,7 +926,7 @@
         <div class="login-page-content">
           <h2 class="text-header">PLEASE LOG IN</h2>
           <p class="text-desc" style="max-width:520px;">
-            Enter your Minecraft username so your Permanent Ranks, Crate Keys, and Shards are delivered directly on <strong>play.lycheemc.fun</strong>.
+            Enter your Minecraft username so your Permanent Ranks, Crate Keys, and Shards are delivered directly on <strong>play.glowcrystal.fun</strong>.
           </p>
 
           <div class="login-platform-toggle">
@@ -1031,21 +1031,21 @@
       if (!resp.ok) {
         state.ownerKey = '';
         state.ownerData = null;
-        sessionStorage.removeItem('lychee_owner_key');
+        sessionStorage.removeItem('glowcrystal_owner_key');
         state.ownerError = data.error || 'Incorrect password.';
         state.ownerLoading = false;
         renderStore();
         return;
       }
       state.ownerKey = keyToUse;
-      sessionStorage.setItem('lychee_owner_key', keyToUse);
+      sessionStorage.setItem('glowcrystal_owner_key', keyToUse);
       state.ownerData = data;
       state.ownerError = '';
       state.ownerLoading = false;
       renderStore();
     } catch (_) {
       state.ownerLoading = false;
-      state.ownerError = 'Could not connect to store backend (cosmetics.lycheemc.fun).';
+      state.ownerError = 'Could not connect to store backend (cosmetics.glowcrystal.fun).';
       renderStore();
     }
   }
@@ -1140,7 +1140,7 @@
           <div class="login-page-content">
             <h2 class="text-header">OWNER ADMIN ACCESS</h2>
             <p class="text-desc" style="max-width:520px;">
-              Enter the owner password to view incoming payment requests and allow or deny orders on <strong>store.lycheemc.fun</strong>.
+              Enter the owner password to view incoming payment requests and allow or deny orders on <strong>store.glowcrystal.fun</strong>.
             </p>
             <form class="login-form" id="ownerLoginForm">
               <input type="password" class="login-input" id="ownerPasswordInput" placeholder="Enter owner password" autocomplete="current-password" required autofocus>
@@ -1367,7 +1367,7 @@
       state.ownerKey = '';
       state.ownerData = null;
       state.ownerError = '';
-      sessionStorage.removeItem('lychee_owner_key');
+      sessionStorage.removeItem('glowcrystal_owner_key');
       renderStore();
     });
     document.querySelectorAll('[data-owner-tab]').forEach(btn => {
@@ -1406,7 +1406,7 @@
     document.querySelectorAll('[data-edition]').forEach(btn => {
       btn.addEventListener('click', () => {
         state.edition = btn.getAttribute('data-edition');
-        localStorage.setItem('lycheemc_edition', state.edition);
+        localStorage.setItem('glowcrystal_edition', state.edition);
         renderStore();
       });
     });
@@ -1416,7 +1416,7 @@
       const val = document.getElementById('storeLoginInput').value.trim();
       if (!val) return;
       state.ign = val;
-      localStorage.setItem('lycheemc_ign', val);
+      localStorage.setItem('glowcrystal_ign', val);
       showToast(`Logged in as ${val}!`);
       setView('home');
     });
@@ -1487,7 +1487,7 @@
     currSelect.value = state.currency;
     currSelect.addEventListener('change', e => {
       state.currency = e.target.value;
-      localStorage.setItem('lycheemc_currency', state.currency);
+      localStorage.setItem('glowcrystal_currency', state.currency);
       showToast(`Currency switched to ${CURRENCIES[state.currency]?.name || state.currency}`);
       renderStore();
     });
@@ -1595,48 +1595,48 @@
   }
 
   function initStoreAiAssistant() {
-    if (document.getElementById('lycheeAiRoot')) return;
+    if (document.getElementById('glowcrystalAiRoot')) return;
     const root = document.createElement('div');
-    root.id = 'lycheeAiRoot';
-    root.className = 'lychee-ai-root';
+    root.id = 'glowcrystalAiRoot';
+    root.className = 'glowcrystal-ai-root';
     root.innerHTML = `
-      <div class="lychee-ai-panel" id="lycheeAiPanel" aria-hidden="true">
-        <div class="lychee-ai-head">
+      <div class="glowcrystal-ai-panel" id="glowcrystalAiPanel" aria-hidden="true">
+        <div class="glowcrystal-ai-head">
           <div style="display:flex; align-items:center; gap:10px;">
-            <span class="lychee-ai-avatar">🎄</span>
+            <span class="glowcrystal-ai-avatar">🎄</span>
             <div>
-              <div style="font-weight:900; font-size:14px;">LycheeAI Store Helper</div>
+              <div style="font-weight:900; font-size:14px;">GlowCrystalAI Store Helper</div>
               <div style="font-size:11px; opacity:.85;">Ask about ranks, promo codes &amp; payments</div>
             </div>
           </div>
-          <button type="button" class="lychee-ai-close" id="lycheeAiClose" aria-label="Close AI Assistant">&times;</button>
+          <button type="button" class="glowcrystal-ai-close" id="glowcrystalAiClose" aria-label="Close AI Assistant">&times;</button>
         </div>
-        <div class="lychee-ai-msgs" id="lycheeAiMsgs">
-          <div class="lychee-ai-msg bot">
+        <div class="glowcrystal-ai-msgs" id="glowcrystalAiMsgs">
+          <div class="glowcrystal-ai-msg bot">
             Hey! 👋 Need help picking a rank, applying <strong>CHRISTMAS25</strong> (25% OFF), or paying via UPI / Card? Ask me!
           </div>
         </div>
-        <div class="lychee-ai-chips">
-          <button type="button" class="lychee-ai-chip" data-ai-q="How do I use CHRISTMAS25?">Promo code</button>
-          <button type="button" class="lychee-ai-chip" data-ai-q="What ranks are available?">Ranks &amp; Prices</button>
-          <button type="button" class="lychee-ai-chip" data-ai-q="How can I pay?">Card / UPI</button>
-          <button type="button" class="lychee-ai-chip" data-ai-q="How do I join?">Server IP &amp; Port</button>
+        <div class="glowcrystal-ai-chips">
+          <button type="button" class="glowcrystal-ai-chip" data-ai-q="How do I use CHRISTMAS25?">Promo code</button>
+          <button type="button" class="glowcrystal-ai-chip" data-ai-q="What ranks are available?">Ranks &amp; Prices</button>
+          <button type="button" class="glowcrystal-ai-chip" data-ai-q="How can I pay?">Card / UPI</button>
+          <button type="button" class="glowcrystal-ai-chip" data-ai-q="How do I join?">Server IP &amp; Port</button>
         </div>
-        <form class="lychee-ai-form" id="lycheeAiForm">
-          <input type="text" id="lycheeAiInput" placeholder="Ask LycheeAI..." autocomplete="off" required>
+        <form class="glowcrystal-ai-form" id="glowcrystalAiForm">
+          <input type="text" id="glowcrystalAiInput" placeholder="Ask GlowCrystalAI..." autocomplete="off" required>
           <button type="submit">Send</button>
         </form>
       </div>
-      <button type="button" class="lychee-ai-fab" id="lycheeAiFab" aria-label="Open LycheeAI Assistant">
+      <button type="button" class="glowcrystal-ai-fab" id="glowcrystalAiFab" aria-label="Open GlowCrystalAI Assistant">
         <span>🤖</span>
-        <span>Ask LycheeAI</span>
+        <span>Ask GlowCrystalAI</span>
       </button>
     `;
     document.body.appendChild(root);
 
-    const panel = document.getElementById('lycheeAiPanel');
-    const msgs = document.getElementById('lycheeAiMsgs');
-    const input = document.getElementById('lycheeAiInput');
+    const panel = document.getElementById('glowcrystalAiPanel');
+    const msgs = document.getElementById('glowcrystalAiMsgs');
+    const input = document.getElementById('glowcrystalAiInput');
     const toggle = (open) => {
       const next = typeof open === 'boolean' ? open : !panel.classList.contains('open');
       panel.classList.toggle('open', next);
@@ -1649,14 +1649,14 @@
       if (/promo|discount|coupon|christmas|code|25/.test(t)) {
         return `🎄 Enter <strong>CHRISTMAS25</strong> in your Cart or Checkout for <strong>25% OFF</strong> any rank, key, or shard pack!`;
       }
-      if (/rank|premium|ocean|coconut|turtle|lychee\+|price/.test(t)) {
-        return `Permanent Ranks: <strong>PREMIUM (₹49)</strong>, <strong>OCEAN (₹99)</strong>, <strong>COCONUT (₹149)</strong>, <strong>TURTLE (₹199)</strong>, and <strong>LYCHEE+ Apex (₹249)</strong> (25% off with CHRISTMAS25!).`;
+      if (/rank|premium|ocean|coconut|turtle|glowcrystal\+|price/.test(t)) {
+        return `Permanent Ranks: <strong>PREMIUM (₹49)</strong>, <strong>OCEAN (₹99)</strong>, <strong>COCONUT (₹149)</strong>, <strong>TURTLE (₹199)</strong>, and <strong>GLOWCRYSTAL+ Apex (₹249)</strong> (25% off with CHRISTMAS25!).`;
       }
       if (/card|upi|fampay|razorpay|pay|utr/.test(t)) {
-        return `You can pay via <strong>UPI / FamPay QR</strong> or <strong>Credit / Debit Card</strong> right in Checkout! Rewards deliver automatically to your IGN on <strong>play.lycheemc.fun</strong>.`;
+        return `You can pay via <strong>UPI / FamPay QR</strong> or <strong>Credit / Debit Card</strong> right in Checkout! Rewards deliver automatically to your IGN on <strong>play.glowcrystal.fun</strong>.`;
       }
       if (/ip|join|connect|port|bedrock|java/.test(t)) {
-        return `Connect on <strong>play.lycheemc.fun</strong> (Port <strong>19132</strong>) on Java or Bedrock <strong>1.21+</strong>!`;
+        return `Connect on <strong>play.glowcrystal.fun</strong> (Port <strong>19132</strong>) on Java or Bedrock <strong>1.21+</strong>!`;
       }
       if (/gift|friend/.test(t)) {
         return `🎁 To gift an item, enter your friend's IGN in the <strong>Gift to Friend</strong> field at Checkout!`;
@@ -1664,29 +1664,29 @@
       if (/support|help|refund|discord|deliver/.test(t)) {
         return `Orders deliver within seconds of payment verification. Need help? Open a ticket on <a href="https://discord.gg/tW4gKD4Brv" target="_blank" rel="noopener">Discord</a>!`;
       }
-      return `I can help with <strong>CHRISTMAS25 (25% off)</strong>, <strong>Ranks/Keys/Shards</strong>, <strong>Card &amp; UPI payments</strong>, <strong>Gifting</strong>, or <strong>Server IP (play.lycheemc.fun:19132)</strong>!`;
+      return `I can help with <strong>CHRISTMAS25 (25% off)</strong>, <strong>Ranks/Keys/Shards</strong>, <strong>Card &amp; UPI payments</strong>, <strong>Gifting</strong>, or <strong>Server IP (play.glowcrystal.fun:19132)</strong>!`;
     };
 
     const sendQ = (text) => {
       const q = String(text || '').trim();
       if (!q) return;
       const uDiv = document.createElement('div');
-      uDiv.className = 'lychee-ai-msg user';
+      uDiv.className = 'glowcrystal-ai-msg user';
       uDiv.textContent = q;
       msgs.appendChild(uDiv);
       const bDiv = document.createElement('div');
-      bDiv.className = 'lychee-ai-msg bot';
+      bDiv.className = 'glowcrystal-ai-msg bot';
       bDiv.innerHTML = replyFor(q);
       msgs.appendChild(bDiv);
       msgs.scrollTop = msgs.scrollHeight;
     };
 
-    document.getElementById('lycheeAiFab')?.addEventListener('click', () => toggle());
-    document.getElementById('lycheeAiClose')?.addEventListener('click', () => toggle(false));
+    document.getElementById('glowcrystalAiFab')?.addEventListener('click', () => toggle());
+    document.getElementById('glowcrystalAiClose')?.addEventListener('click', () => toggle(false));
     root.querySelectorAll('[data-ai-q]').forEach(btn => {
       btn.addEventListener('click', () => sendQ(btn.getAttribute('data-ai-q')));
     });
-    document.getElementById('lycheeAiForm')?.addEventListener('submit', e => {
+    document.getElementById('glowcrystalAiForm')?.addEventListener('submit', e => {
       e.preventDefault();
       sendQ(input.value);
       input.value = '';

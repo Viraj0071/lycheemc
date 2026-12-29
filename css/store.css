@@ -1,5 +1,5 @@
 /* ============================================================================
-   LYCHEEMC STORE • OHOSMP TEBEX THEME REDESIGN
+   GLOWCRYSTAL STORE • OHOSMP TEBEX THEME REDESIGN
    Exact dark-arcade visual system (#1A1A1A, #232323, #840C2E, #FFD949, #64D2F9)
    ============================================================================ */
 :root {
@@ -711,7 +711,7 @@ img {
 }
 
 /* ============================================================================
-   MODALS (PACKAGE INFO + LYCHEEMC SECURE UPI/CARD CHECKOUT + REFUND + SUCCESS)
+   MODALS (PACKAGE INFO + GLOWCRYSTAL SECURE UPI/CARD CHECKOUT + REFUND + SUCCESS)
    ============================================================================ */
 .legend-package-modal {
   position: fixed;
@@ -2054,9 +2054,9 @@ body.xmas-theme > *:not(.snow-canvas):not(.legend-package-modal) {
 }
 
 /* ============================================================================
-   LYCHEEAI STORE ASSISTANT WIDGET
+   GLOWCRYSTALAI STORE ASSISTANT WIDGET
    ============================================================================ */
-.lychee-ai-root {
+.glowcrystal-ai-root {
   position: fixed;
   right: 20px;
   bottom: 20px;
@@ -2067,7 +2067,7 @@ body.xmas-theme > *:not(.snow-canvas):not(.legend-package-modal) {
   gap: 10px;
 }
 
-.lychee-ai-fab {
+.glowcrystal-ai-fab {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -2083,11 +2083,11 @@ body.xmas-theme > *:not(.snow-canvas):not(.legend-package-modal) {
   transition: transform 0.15s ease;
 }
 
-.lychee-ai-fab:hover {
+.glowcrystal-ai-fab:hover {
   transform: translateY(-2px);
 }
 
-.lychee-ai-panel {
+.glowcrystal-ai-panel {
   display: none;
   width: min(350px, calc(100vw - 28px));
   background: #141918;
@@ -2098,11 +2098,11 @@ body.xmas-theme > *:not(.snow-canvas):not(.legend-package-modal) {
   flex-direction: column;
 }
 
-.lychee-ai-panel.open {
+.glowcrystal-ai-panel.open {
   display: flex;
 }
 
-.lychee-ai-head {
+.glowcrystal-ai-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2111,7 +2111,7 @@ body.xmas-theme > *:not(.snow-canvas):not(.legend-package-modal) {
   color: #FFFFFF;
 }
 
-.lychee-ai-avatar {
+.glowcrystal-ai-avatar {
   width: 32px;
   height: 32px;
   border-radius: 50%;
@@ -2121,7 +2121,7 @@ body.xmas-theme > *:not(.snow-canvas):not(.legend-package-modal) {
   font-size: 16px;
 }
 
-.lychee-ai-close {
+.glowcrystal-ai-close {
   background: none;
   border: none;
   color: #FFFFFF;
@@ -2130,7 +2130,7 @@ body.xmas-theme > *:not(.snow-canvas):not(.legend-package-modal) {
   cursor: pointer;
 }
 
-.lychee-ai-msgs {
+.glowcrystal-ai-msgs {
   padding: 12px;
   max-height: 240px;
   overflow-y: auto;
@@ -2139,7 +2139,7 @@ body.xmas-theme > *:not(.snow-canvas):not(.legend-package-modal) {
   gap: 8px;
 }
 
-.lychee-ai-msg {
+.glowcrystal-ai-msg {
   padding: 9px 12px;
   border-radius: 12px;
   font-size: 12.8px;
@@ -2147,34 +2147,34 @@ body.xmas-theme > *:not(.snow-canvas):not(.legend-package-modal) {
   max-width: 90%;
 }
 
-.lychee-ai-msg.bot {
+.glowcrystal-ai-msg.bot {
   align-self: flex-start;
   background: #1c2422;
   color: #f1faf6;
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
-.lychee-ai-msg.bot a {
+.glowcrystal-ai-msg.bot a {
   color: #ffd949;
   text-decoration: underline;
   font-weight: 700;
 }
 
-.lychee-ai-msg.user {
+.glowcrystal-ai-msg.user {
   align-self: flex-end;
   background: #D92638;
   color: #FFFFFF;
   font-weight: 700;
 }
 
-.lychee-ai-chips {
+.glowcrystal-ai-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   padding: 0 12px 10px;
 }
 
-.lychee-ai-chip {
+.glowcrystal-ai-chip {
   background: #0e1312;
   color: #d1d5db;
   border: 1px solid rgba(255, 255, 255, 0.16);
@@ -2185,12 +2185,12 @@ body.xmas-theme > *:not(.snow-canvas):not(.legend-package-modal) {
   cursor: pointer;
 }
 
-.lychee-ai-chip:hover {
+.glowcrystal-ai-chip:hover {
   background: #ffd949;
   color: #0f291e;
 }
 
-.lychee-ai-form {
+.glowcrystal-ai-form {
   display: flex;
   gap: 8px;
   padding: 10px 12px;
@@ -2198,7 +2198,7 @@ body.xmas-theme > *:not(.snow-canvas):not(.legend-package-modal) {
   background: #0f1413;
 }
 
-.lychee-ai-form input {
+.glowcrystal-ai-form input {
   flex: 1;
   min-width: 0;
   padding: 8px 11px;
@@ -2209,7 +2209,7 @@ body.xmas-theme > *:not(.snow-canvas):not(.legend-package-modal) {
   font-size: 12.5px;
 }
 
-.lychee-ai-form button {
+.glowcrystal-ai-form button {
   padding: 8px 14px;
   border-radius: 10px;
   border: none;
