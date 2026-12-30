@@ -1,15 +1,15 @@
 /* ============================================================================
    GLOWCRYSTAL STORE • OHOSMP TEBEX THEME REDESIGN
-   Exact dark-arcade visual system (#1A1A1A, #232323, #840C2E, #FFD949, #64D2F9)
+   Exact dark-arcade visual system (#1A1A1A, #232323, #5B21B6, #C084FC, #64D2F9)
    ============================================================================ */
 :root {
-  --primary-color: #FFD949;
-  --primary-hover-color: #FFDE63;
-  --icon-primary: #784819;
+  --primary-color: #C084FC;
+  --primary-hover-color: #D8B4FE;
+  --icon-primary: #1E1035;
 
-  --secondary-color: #64D2F9;
-  --secondary-hover-color: #8BE1FF;
-  --icon-secondary: #226F8B;
+  --secondary-color: #818CF8;
+  --secondary-hover-color: #A5B4FC;
+  --icon-secondary: #1E1B4B;
 
   --text-primary: #FFFFFF;
   --text-secondary: #d3d3d3;
@@ -22,19 +22,19 @@
   --negative-hover: #ee6969;
   --negative-text: #781919;
 
-  --bg-gradient: linear-gradient(180deg, #1A1A1A 0%, #161616 100%);
-  --block-color: #232323;
-  --block-light: #2C2C2C;
-  --block-dark: #1E1E1E;
-  --block-border: #2B2B2B;
+  --bg-gradient: linear-gradient(180deg, #0D091A 0%, #090612 100%);
+  --block-color: #16102B;
+  --block-light: #1F173B;
+  --block-dark: #110C22;
+  --block-border: #2C2152;
 
-  --category-block: #840C2E;
-  --category-border: #CC1046;
-  --category-light: #8E082E;
+  --category-block: #5B21B6;
+  --category-border: #8B5CF6;
+  --category-light: #6D28D9;
 
-  --footer-bg: #141414;
-  --footer-dark: #0F0F0F;
-  --footer-stroke: #0B0B0B;
+  --footer-bg: #0B0716;
+  --footer-dark: #070410;
+  --footer-stroke: #1A1233;
   --footer-desc: #BCC0C0;
 
   --box-shadow: 0px 4px 20px 0px rgba(0, 0, 0, 0.25);
@@ -1194,7 +1194,7 @@ img {
 }
 
 body.xmas-theme {
-  background: radial-gradient(circle at 50% 0%, #241318 0%, #141114 48%, #0e0e11 100%);
+  background: radial-gradient(circle at 50% 0%, #241342 0%, #110C22 48%, #090612 100%);
   background-attachment: fixed;
 }
 
@@ -1255,9 +1255,9 @@ body.xmas-theme > *:not(.snow-canvas):not(.legend-package-modal) {
   animation: xmasTwinkle 2.2s infinite ease-in-out;
 }
 
-.xmas-bulb.red { background: #ef4444; box-shadow: 0 0 12px #ef4444; }
-.xmas-bulb.gold { background: #facc15; box-shadow: 0 0 12px #facc15; }
-.xmas-bulb.green { background: #22c55e; box-shadow: 0 0 12px #22c55e; }
+.xmas-bulb.red { background: #A855F7; box-shadow: 0 0 12px #A855F7; }
+.xmas-bulb.gold { background: #818CF8; box-shadow: 0 0 12px #818CF8; }
+.xmas-bulb.green { background: #E879F9; box-shadow: 0 0 12px #E879F9; }
 .xmas-bulb.cyan { background: #38bdf8; box-shadow: 0 0 12px #38bdf8; }
 
 @keyframes xmasTwinkle {
@@ -1361,7 +1361,7 @@ body.xmas-theme > *:not(.snow-canvas):not(.legend-package-modal) {
   font-size: clamp(2rem, 4.4vw, 3.2rem);
   font-weight: 900;
   letter-spacing: 0.04em;
-  background: linear-gradient(180deg, #ffd949 0%, #f97316 58%, #dc2626 100%);
+  background: linear-gradient(180deg, #E879F9 0%, #A855F7 55%, #6366F1 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.55));
@@ -1481,7 +1481,7 @@ body.xmas-theme > *:not(.snow-canvas):not(.legend-package-modal) {
 
 .xmas-copy-code-btn {
   background: rgba(255, 255, 255, 0.14);
-  color: #ffd949;
+  color: #C084FC;
   border: 1px solid rgba(255, 217, 73, 0.45);
   border-radius: 6px;
   padding: 3px 10px;
@@ -1509,7 +1509,7 @@ body.xmas-theme > *:not(.snow-canvas):not(.legend-package-modal) {
   height: 28px;
   background: linear-gradient(180deg, #f87171, #dc2626);
   border-radius: 8px;
-  border: 2px solid #ffd949;
+  border: 2px solid #C084FC;
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
 }
 
@@ -1529,7 +1529,7 @@ body.xmas-theme > *:not(.snow-canvas):not(.legend-package-modal) {
   top: 0;
   bottom: 0;
   width: 22px;
-  background: #ffd949;
+  background: #C084FC;
 }
 
 .xmas-gift-tag {
@@ -1543,7 +1543,7 @@ body.xmas-theme > *:not(.snow-canvas):not(.legend-package-modal) {
   text-align: center;
   padding: 10px 16px;
   border-radius: 10px;
-  border: 2px solid #ffd949;
+  border: 2px solid #C084FC;
   transform: rotate(-6deg);
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3);
 }
@@ -1976,7 +1976,7 @@ body.xmas-theme > *:not(.snow-canvas):not(.legend-package-modal) {
 
 .xmas-floating-bar code {
   background: rgba(0, 0, 0, 0.35);
-  color: #ffd949;
+  color: #C084FC;
   padding: 2px 6px;
   border-radius: 5px;
   font-weight: 800;
@@ -1985,7 +1985,7 @@ body.xmas-theme > *:not(.snow-canvas):not(.legend-package-modal) {
 .xmas-float-timer { color: #bbf7d0; font-size: 0.78rem; }
 
 .xmas-float-shop {
-  background: #ffd949;
+  background: #C084FC;
   color: #784819;
   border: none;
   border-radius: 7px;
@@ -2155,7 +2155,7 @@ body.xmas-theme > *:not(.snow-canvas):not(.legend-package-modal) {
 }
 
 .glowcrystal-ai-msg.bot a {
-  color: #ffd949;
+  color: #C084FC;
   text-decoration: underline;
   font-weight: 700;
 }
@@ -2186,7 +2186,7 @@ body.xmas-theme > *:not(.snow-canvas):not(.legend-package-modal) {
 }
 
 .glowcrystal-ai-chip:hover {
-  background: #ffd949;
+  background: #C084FC;
   color: #0f291e;
 }
 
@@ -2213,7 +2213,7 @@ body.xmas-theme > *:not(.snow-canvas):not(.legend-package-modal) {
   padding: 8px 14px;
   border-radius: 10px;
   border: none;
-  background: #ffd949;
+  background: #C084FC;
   color: #0f291e;
   font-weight: 800;
   font-size: 12.5px;
